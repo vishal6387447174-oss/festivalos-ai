@@ -14,7 +14,7 @@ This document provides a truthful, chronological record of significant AI-assist
 
 ### Entry 1 — P-001: Full-System Architecture & Baseline Build
 - **Date**: 2026-12-18
-- **Prompt ID**: `P-001` (verbatim specification preserved in [`MASTER_PROMPT.md`](./MASTER_PROMPT.md))
+- **Prompt ID**: `P-001` (verbatim specification preserved verbatim under `P-001` in [`prompt.md`](./prompt.md))
 - **Scope**: End-to-end architecture and implementation of FESTIVALOS AI across:
   - **Optimization Engine (`optimization-engine/`)**: Google OR-Tools CP-SAT scheduler enforcing 12 hard constraints (`HC-01`..`HC-12`), independent constraint validator, infeasibility diagnostics, and 3-strategy crisis recovery generator.
   - **Multi-Agent AI (`ai-engine/`)**: 13 domain specialist agents + Central Orchestrator + Decision Memory + deterministic offline execution & configurable LLM provider + PII redaction and prompt-injection defense.
@@ -88,6 +88,12 @@ This document provides a truthful, chronological record of significant AI-assist
 - **Date**: 2026-12-20
 - **Task**: Audited every file, SQLAlchemy model, API payload, Python requirement, and NPM package; removed all unused folders (`backend/auth`, `backend/schemas`, `backend/alembic`, `digital-twin-3d`, `deployment`, `docs`), 16 unused DB models, 6 unused Python packages, 3 unused NPM packages, and dead 3D/2D route overlay props.
 - **Verification**: `9/9` Pytest suites passed (`100%`) and `next build` compiled cleanly.
+
+### Entry 11 — Complete Verbatim Prompt Registry Synchronization (P-012)
+- **Date**: 2026-12-20
+- **Prompt ID**: `P-012`
+- **Task**: Consolidated all 28 chronological project-owner prompts (`P-001` through `P-012`, including full verbatim multi-section specifications and every intermediate operational, deployment, UI redesign, and pruning prompt) into [`prompt.md`](./prompt.md) with accurate `Tested` / `Superseded` statuses and secret-safety verification.
+- **Verification**: `pytest tests/test_prompt_registry.py -v` passed (`2/2`).
 
 ---
 
