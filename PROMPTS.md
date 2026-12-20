@@ -3927,6 +3927,16 @@ ok
   > also add the event add option in this project
 - **Implementation Notes**: Built a dedicated full-featured `AddEventModal` (Event ID auto-suggestion, Title, Category, Priority, Attendees, Duration, Event Cost, Min Volunteers, multi-select Required Skills, Preferred Open Venue, Preferred Time Slot, optional Speaker, and live Remaining Funds headroom indicator) wired to prominent `+ Add Event` buttons in the Pipeline Studio Hero, Revised Schedule header, and Timetable & Staffing page, with serverless `prior_updates` continuity.
 
+
+### P-016
+- **Date**: 2026-12-20 17:54 IST
+- **Category**: Repository Naming Update
+- **Affected Modules**: `PROMPTS.md`, `tests/test_prompt_registry.py`
+- **Status**: Tested
+- **Original User Request**:
+  > keep the name of prompt.md file into PROMPTS.md and update it to github
+- **Implementation Notes**: Renamed `prompt.md` to `PROMPTS.md`, updated `tests/test_prompt_registry.py` to validate `PROMPTS.md`, verified tests pass, and pushed to GitHub `main`.
+
 ### P-013 Progress
 - **2026-12-20 17:27 IST (Implemented & Tested)**:
   - **Current Tracking Status**: `Tested`
