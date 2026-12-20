@@ -16,8 +16,6 @@ import os
 from typing import Dict, List, Tuple
 from sqlalchemy.orm import Session
 
-from auth.permissions import ROLE_PERMISSIONS
-from auth.security import hash_password
 from database.session import Base, engine
 from models.entities import (
     Budget,
@@ -25,28 +23,21 @@ from models.entities import (
     EventDependency,
     Expense,
     Festival,
-    Permission,
     Resource,
-    Role,
-    RolePermission,
     Schedule,
     ScheduleVersion,
     Sponsor,
-    User,
     Venue,
     Volunteer,
     VolunteerSkill,
 )
 from scheduler.cpsat_scheduler import ObjectiveWeights, solve_festival_schedule
-from services.audit_service import record_audit_log
 from services.scheduling_service import (
     apply_allocations_in_transaction,
     build_optimization_context_from_db,
     persist_optimization_run,
     serialize_current_schedule_snapshot,
 )
-
-DEFAULT_ACCESS_CODE = os.getenv("FESTIVALOS_ACCESS_PASS", "FestOS@2027!")
 
 SKILLS_CATALOG = [
     "Audio/AV",
@@ -166,47 +157,10 @@ def reset_festival_to_baseline(db: Session, actor_username: str = "organizer", a
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     summary = _populate_baseline_festival(db)
-    record_audit_log(
-        db=db,
-        actor_username=actor_username,
-        actor_role=actor_role,
-        action="STARTING_PLAN_RESET",
-        module="planner",
-        target_type="festival",
-        target_id="AURA-2027",
-        summary="Reset festival to verified CP-SAT Starting Plan v1 (INR 5,00,000 remaining, 30/30 events).",
-        festival_id=1,
-        after_state=summary,
-        auto_commit=True,
-    )
     return summary
 
 
 def _populate_baseline_festival(db: Session) -> Dict[str, int]:
-    # 1. Roles & Permissions
-    all_perm_codes = sorted({p for perms in ROLE_PERMISSIONS.values() for p in perms})
-    perm_objs: Dict[str, Permission] = {}
-    for code in all_perm_codes:
-        p = Permission(code=code, description=f"Permission {code}")
-        db.add(p)
-        perm_objs[code] = p
-    db.flush()
-
-    for r_name in ROLE_PERMISSIONS:
-        role_row = Role(name=r_name, description=f"{r_name.title()} role")
-        db.add(role_row)
-        db.flush()
-        for p_code in ROLE_PERMISSIONS[r_name]:
-            db.add(RolePermission(role_id=role_row.id, permission_id=perm_objs[p_code].id))
-
-    pw_hash = hash_password(DEFAULT_ACCESS_CODE)
-    for uname, fname, rname in [
-        ("admin", "Aarav Kulkarni", "admin"),
-        ("organizer", "Dr. Maya Krishnan", "organizer"),
-        ("finance", "Raghavendra Menon", "finance"),
-    ]:
-        db.add(User(username=uname, full_name=fname, email=f"{uname}@festivalos.local", hashed_password=pw_hash, role_name=rname))
-
     # 2. Festival Record (Clock at Slot 12 = Day 1 14:00; 5 morning events already completed)
     fest = Festival(
         code="AURA-2027",
@@ -311,8 +265,6 @@ def _populate_baseline_festival(db: Session) -> Dict[str, int]:
             code=f"VOL-{idx + 1:03d}",
             name=f"{fname} #{idx + 1:02d}",
             department=DEPARTMENTS[idx % len(DEPARTMENTS)],
-            masked_contact=f"+91-XXXXXX-{4100 + idx}",
-            personal_phone=f"+91-98201{4100 + idx}",
             is_available=True,
             max_total_slots=24,
             status="active",

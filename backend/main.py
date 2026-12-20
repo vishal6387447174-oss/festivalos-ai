@@ -22,7 +22,6 @@ from database.seed import seed_database_if_empty
 from database.session import SessionLocal
 
 from api.digital_twin_routes import router as digital_twin_router
-from api.optimization_routes import router as optimization_router
 from api.planner_routes import router as planner_router
 
 
@@ -80,7 +79,6 @@ app.add_middleware(
 )
 
 app.include_router(planner_router)
-app.include_router(optimization_router)
 app.include_router(digital_twin_router)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
@@ -100,7 +98,7 @@ async def structured_request_logging(request: Request, call_next):
     if (
         request.method in ("POST", "PATCH", "PUT", "DELETE")
         and 200 <= response.status_code < 300
-        and request.url.path.startswith(("/api/planner", "/api/optimization"))
+        and request.url.path.startswith(("/api/planner",))
         and ws_manager.connections
     ):
         ws_manager.seq += 1

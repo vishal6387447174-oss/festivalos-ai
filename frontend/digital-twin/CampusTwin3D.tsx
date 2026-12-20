@@ -2,7 +2,7 @@
 
 import React, { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Html, Lightformer, Line, Sky, Stars } from "@react-three/drei";
+import { ContactShadows, Environment, Html, Lightformer, Sky, Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { createArchitecturalTextures, ProceduralPBRTextures } from "./texturesAndEnvironment";
 import {
@@ -47,13 +47,10 @@ export interface CampusTwinProps {
   onSelectVenue: (v: Venue3DData) => void;
   categoryFilter: string;
   showHeatmap: boolean;
-  showAccessibilityRoutes: boolean;
-  showTransportRoutes: boolean;
   cameraTarget: { position: [number, number, number]; target: [number, number, number]; mode?: string } | null;
   cameraMode?: CameraMode;
   crowdDisplayMode?: CrowdDisplayMode;
   graphicsQuality?: GraphicsQuality;
-  previewPlan?: any | null;
 }
 
 function VenueArchitecture({
@@ -334,19 +331,15 @@ export default function CampusTwin3D({
   onSelectVenue,
   categoryFilter,
   showHeatmap,
-  showAccessibilityRoutes,
-  showTransportRoutes,
   cameraTarget,
   cameraMode = "aerial",
   crowdDisplayMode = "individuals",
   graphicsQuality = "high",
-  previewPlan = null,
 }: CampusTwinProps) {
   const isNight = data?.time_of_day === "night";
   const isDusk = data?.time_of_day === "dusk";
   const weather = data?.weather_state || "clear";
   const textures = useMemo(() => createArchitecturalTextures(), []);
-  const proposedVenueSet = useMemo(() => new Set<number>(previewPlan?.proposed_affected_venue_ids || []), [previewPlan]);
 
   const dpr: [number, number] = graphicsQuality === "low" ? [0.75, 1] : graphicsQuality === "medium" ? [1, 1.35] : [1, 2];
   const shadowSize = graphicsQuality === "ultra" ? 2048 : graphicsQuality === "high" ? 1536 : 1024;
@@ -394,26 +387,8 @@ export default function CampusTwin3D({
         <WeatherParticles weather={weather} />
         <CrowdHumanSystem venues={data?.venues || []} displayMode={crowdDisplayMode} quality={graphicsQuality} />
 
-        {showTransportRoutes &&
-          (data?.transport_routes || []).map((tr: any) => {
-            const pts = (tr.waypoints_3d || []).map((p: number[]) => [p[0], 0.34, p[2]] as [number, number, number]);
-            if (pts.length < 2) return null;
-            return <Line key={`tr-${tr.id}`} points={pts} color={tr.status === "active" ? "#38bdf8" : "#ef4444"} lineWidth={2.5} dashed={tr.status !== "active"} />;
-          })}
-
-        {showAccessibilityRoutes &&
-          (data?.accessibility_routes || []).map((ar: any) => {
-            const pts = (ar.waypoints_3d || []).map((p: number[]) => [p[0], 0.44, p[2]] as [number, number, number]);
-            if (pts.length < 2) return null;
-            return <Line key={`acc-${ar.id}`} points={pts} color="#10b981" lineWidth={2.4} />;
-          })}
-
         {(data?.event_movements || []).map((mv: any) => (
           <RelocationArc key={`approved-mv-${mv.event_id}`} movement={mv} proposed={false} />
-        ))}
-
-        {(previewPlan?.proposed_movements || []).map((mv: any) => (
-          <RelocationArc key={`proposed-mv-${previewPlan.plan_id}-${mv.event_id}`} movement={mv} proposed={true} />
         ))}
 
         {(data?.venues || []).map((v: Venue3DData) => {
@@ -428,7 +403,7 @@ export default function CampusTwin3D({
               dimmed={!matchesCat}
               showHeatmap={showHeatmap}
               isNight={isNight}
-              isProposedTarget={proposedVenueSet.has(v.id)}
+              isProposedTarget={false}
             />
           );
         })}
@@ -440,11 +415,6 @@ export default function CampusTwin3D({
         <span className="px-2.5 py-1 rounded-lg bg-slate-950/85 border border-slate-700 text-slate-200 backdrop-blur-md">
           Camera: <strong className="text-cyan-300 uppercase">{cameraMode.replace("_", " ")}</strong> • Quality: <strong className="text-emerald-300 uppercase">{graphicsQuality}</strong> • WASD: Walk
         </span>
-        {previewPlan && (
-          <span className="px-2.5 py-1 rounded-lg bg-amber-950/90 border border-yellow-400 text-yellow-200 font-bold backdrop-blur-md">
-            PREVIEWING PROPOSED PLAN ({previewPlan.strategy_code}) — NOT YET APPROVED
-          </span>
-        )}
       </div>
 
       <div className="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-lg bg-slate-950/85 border border-amber-500/40 text-[10px] text-amber-200 backdrop-blur-md pointer-events-none max-w-2xl">

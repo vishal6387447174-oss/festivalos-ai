@@ -34,7 +34,6 @@ from models.entities import (
     VolunteerShift,
     VolunteerSkill,
 )
-from services.audit_service import record_audit_log
 from services.evaluation_service import compute_case_score
 from services.finance_service import compute_financial_summary
 from services.scheduling_service import (
@@ -749,17 +748,6 @@ def apply_pipeline_update(
     base_snap = json.loads(ver_row.snapshot_json or "{}")
     ver_row.snapshot_json = json.dumps({"events": base_snap.get("events", []), **step_payload})
 
-    record_audit_log(
-        db=db,
-        actor_username="planner",
-        actor_role="organizer",
-        action=f"PIPELINE_{update_type.upper()}",
-        module="planner_pipeline",
-        target_type="schedule_version",
-        target_id=f"v{ver_row.version_number}",
-        summary=f"{update_title} -> {opt_out.solver_status} ({opt_out.runtime_ms}ms), spend ₹{total_spend_after:,}, remaining ₹{rem_funds_after:,}, changes={len(change_log)}.",
-        festival_id=festival_id,
-    )
     db.commit()
     return step_payload
 

@@ -487,6 +487,24 @@ ek dm boring sa dikh hai ek dam lg rha sab ek mein hi mix hkground colaur chnge 
 
 ---
 
+### P-011 — Complete Removal of All Remaining Unused Code, Tables, Files & Dependencies
+
+Date: 2026-12-20 (received 16:10 IST)
+Category: Dead-Code Elimination, Database Model Pruning, Dependency Trimming & Payload Optimization
+Status: Tested
+
+Affected modules:
+backend/models/entities.py, backend/database/seed.py, backend/services/pipeline_service.py, backend/api/digital_twin_routes.py, backend/config.py, backend/main.py, requirements.txt, .env.example, frontend/package.json, frontend/digital-twin/*, frontend/app/campus-3d/page.tsx, tests/test_prompt_registry.py, deleted unused folders (backend/auth, backend/schemas, backend/alembic, digital-twin-3d, deployment, docs).
+
+<details>
+<summary>Original owner wording (verbatim)</summary>
+
+isme jin chijo ka use nhi h use HTA DO
+
+</details>
+
+---
+
 ## IMPLEMENTATION PROGRESS LOG
 
 ### P-001 Progress
@@ -566,3 +584,7 @@ ek dm boring sa dikh hai ek dam lg rha sab ek mein hi mix hkground colaur chnge 
 ### P-010 Progress
 - **2026-12-20 15:52 IST**: Recorded P-010. Redesigning background color and surface hierarchy from monochrome dark-navy into a high-contrast architectural Daylight Pearl-Slate canvas (`#EEF2FA`) with pure white elevated cards, jewel-toned royal-indigo/violet hero banner, distinct color-tinted functional cards, and a live theme palette switcher.
 - **2026-12-20 15:59 IST (Implemented & Tested)**: Replaced monochrome dark-navy canvas with a high-contrast Sky-Pearl architectural background (`#E9EEF8`) + selectable background tones (`Sky Pearl`, `Ivory Sand`, `Iris Mist`), pure white elevated cards (`#FFFFFF`), recessed `#F4F7FC` inner wells, jewel-toned Royal Indigo/Violet hero command banners, and distinct color-coded functional accents across all 4 views.
+
+### P-011 Progress
+- **2026-12-20 16:10 IST**: Recorded P-011 before pruning all unused files, dead database tables, unused API routes/payloads, and unused Python/NPM dependencies.
+- **2026-12-20 16:16 IST (Implemented & Tested)**: Deleted all remaining unused directories (`backend/auth`, `backend/schemas`, `backend/alembic`, `digital-twin-3d`, `deployment`, `docs`), unused files (`MASTER_PROMPT.md`, `start-festivalos.ps1`, `backend/requirements.txt`, `optimization_routes.py`, `audit_service.py`), 16 unused SQLAlchemy tables in `entities.py`, 6 unused Python dependencies (`alembic`, `redis`, `PyJWT`, `bcrypt`, `python-multipart`, `fpdf2`), 3 unused NPM packages (`qrcode.react`, `clsx`, `tailwind-merge`), and dead props in `CampusTwin3D` / `FallbackMap2D`.

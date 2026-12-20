@@ -84,6 +84,11 @@ This document provides a truthful, chronological record of significant AI-assist
 - **Task**: Redesigned the application background and card surface hierarchy from dark-on-dark navy into a high-contrast Daylight Sky-Pearl canvas (`#E9EEF8` + selectable `Ivory Sand` and `Iris Mist` background tones), frosted white executive command bar, Royal Indigo jewel hero banners, pure white elevated panels, and distinct color-striped KPI & decision cards across `/`, `/timetable`, `/campus-3d`, and `/scorecard`.
 - **Verification**: `next build` passed across all 4 routes; verified live screenshots and deployed to Vercel production.
 
+### Entry 10 — Zero-Bloat Dead Code, Database Model & Dependency Pruning (P-011)
+- **Date**: 2026-12-20
+- **Task**: Audited every file, SQLAlchemy model, API payload, Python requirement, and NPM package; removed all unused folders (`backend/auth`, `backend/schemas`, `backend/alembic`, `digital-twin-3d`, `deployment`, `docs`), 16 unused DB models, 6 unused Python packages, 3 unused NPM packages, and dead 3D/2D route overlay props.
+- **Verification**: `9/9` Pytest suites passed (`100%`) and `next build` compiled cleanly.
+
 ---
 
 ## AI Safety & Authority Boundaries

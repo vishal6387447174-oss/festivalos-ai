@@ -186,8 +186,6 @@ export default function Campus3DGraphicPage() {
                   data={twinData}
                   selectedVenueId={activeVenue?.id ?? null}
                   onSelectVenue={(v: any) => focusRoom(v)}
-                  showAccessibilityRoutes={false}
-                  showTransportRoutes={false}
                 />
               ) : (
                 <CampusTwin3D
@@ -196,8 +194,6 @@ export default function Campus3DGraphicPage() {
                   onSelectVenue={(v) => focusRoom(v)}
                   categoryFilter="ALL"
                   showHeatmap={showHeatmap}
-                  showAccessibilityRoutes={false}
-                  showTransportRoutes={false}
                   cameraTarget={cameraTarget}
                   cameraMode={cameraMode}
                   crowdDisplayMode="individuals"

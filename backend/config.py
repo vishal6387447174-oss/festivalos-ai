@@ -1,5 +1,5 @@
 """
-Central Environment & Path Configuration for FESTIVALOS AI Backend.
+Central Environment & Path Configuration for FESTIVALOS Planner Backend.
 """
 from __future__ import annotations
 
@@ -7,12 +7,11 @@ import os
 import sys
 from pathlib import Path
 from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = PROJECT_ROOT / "backend"
 OPT_ENGINE_DIR = PROJECT_ROOT / "optimization-engine"
-DIGITAL_TWIN_DIR = PROJECT_ROOT / "digital-twin-3d"
 
 for p in (str(PROJECT_ROOT), str(BACKEND_DIR), str(OPT_ENGINE_DIR)):
     if p not in sys.path:
@@ -31,27 +30,10 @@ def _default_database_url() -> str:
 
 
 class Settings(BaseSettings):
-    app_name: str = "FESTIVALOS AI"
+    app_name: str = "FESTIVALOS"
     app_version: str = "1.0.0"
     environment: str = os.getenv("ENVIRONMENT", "development")
-    demo_mode: bool = os.getenv("DEMO_MODE", "true").lower() in ("1", "true", "yes")
     database_url: str = Field(default_factory=_default_database_url)
-    redis_url: str = ""
-    jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "festivalos-dev-ephemeral-key-override-in-prod-9f8e7d6c5b4a")
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 720
-    llm_provider: str = "deterministic"
-    llm_api_key: str = ""
-    llm_base_url: str = "https://api.openai.com/v1"
-    llm_model: str = "gpt-4o-mini"
-    email_provider: str = "log_only"
-    sms_provider: str = "log_only"
-
-    model_config = SettingsConfigDict(
-        env_file=str(PROJECT_ROOT / ".env"),
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
 
 
 settings = Settings()
