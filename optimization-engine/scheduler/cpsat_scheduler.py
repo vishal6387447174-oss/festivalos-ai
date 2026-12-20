@@ -4,6 +4,7 @@ Enforces all 12 hard constraints and honestly reports OPTIMAL, FEASIBLE, or INFE
 """
 from __future__ import annotations
 
+import os as _os
 import time
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
@@ -453,7 +454,7 @@ def solve_festival_schedule(
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_seconds
-    solver.parameters.num_search_workers = 4
+    solver.parameters.num_search_workers = max(2, min(4, _os.cpu_count() or 2))
     solver.parameters.random_seed = 42
 
     raw_status = solver.Solve(model)

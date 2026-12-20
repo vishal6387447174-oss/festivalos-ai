@@ -699,16 +699,16 @@ def apply_pipeline_update(
     weights = ObjectiveWeights(
         strategy_code="SEQUENTIAL_RECOVERY",
         strategy_name="Sequential Update CP-SAT Revision",
-        base_completion_reward=125_000,
-        priority_reward_unit=40_000,
+        base_completion_reward=145_000,
+        priority_reward_unit=42_000,
         attendee_reward_unit=30,
-        venue_move_penalty=6_500,
-        time_move_penalty=12_500,
-        slot_shift_penalty=450,
+        venue_move_penalty=4_500,
+        time_move_penalty=5_500,
+        slot_shift_penalty=300,
         vol_reassign_penalty=250,
         spend_penalty_per_inr=1,
     )
-    opt_out = solve_festival_schedule(ctx, weights=weights, time_limit_seconds=2.0)
+    opt_out = solve_festival_schedule(ctx, weights=weights, time_limit_seconds=5.0)
     run_row = persist_optimization_run(db, festival_id, f"update_{update_type}", opt_out)
 
     explanations_by_id = {a.event_id: a.explanation for a in opt_out.allocations}
