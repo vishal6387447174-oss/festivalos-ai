@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import {
   CalendarRange,
   Lock,
+  Plus,
   Trash2,
   UserCheck,
   UserMinus,
@@ -11,9 +12,11 @@ import {
 } from "lucide-react";
 import { usePlanner } from "@/hooks/usePlanner";
 import { formatINR } from "@/services/api";
+import AddEventModal from "@/components/pipeline/AddEventModal";
 
 export default function TimetableAndStaffingPage() {
-  const { state, busy, deleteEvent } = usePlanner();
+  const { state, busy, addEvent, deleteEvent } = usePlanner();
+  const [showAddEventModal, setShowAddEventModal] = useState<boolean>(false);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [volFilter, setVolFilter] = useState<"ALL" | "ASSIGNED" | "UNASSIGNED">("ALL");
 
@@ -51,6 +54,13 @@ export default function TimetableAndStaffingPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setShowAddEventModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-cyan-300 hover:bg-cyan-200 text-slate-950 font-extrabold shadow-md transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Event
+          </button>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400 text-slate-950">
             <Lock className="w-3 h-3" /> Completed (Fixed)
           </span>
@@ -335,6 +345,16 @@ export default function TimetableAndStaffingPage() {
           })}
         </div>
       </section>
+
+      <AddEventModal
+        open={showAddEventModal}
+        busy={busy}
+        venues={venues}
+        existingCodes={schedule.map((r: any) => r.event_id)}
+        remainingFunds={Number(state?.financials?.remaining_funds_inr ?? 0)}
+        onClose={() => setShowAddEventModal(false)}
+        onAddEvent={addEvent}
+      />
     </div>
   );
 }

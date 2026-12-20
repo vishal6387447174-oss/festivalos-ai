@@ -189,9 +189,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     setBusy(true);
     setActiveLabel("add_event");
     try {
+      const priorUpdates = Array.isArray(state?.applied_update_specs) ? state.applied_update_specs : [];
       const res = await apiFetch("/api/planner/events", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, prior_updates: priorUpdates }),
       });
       setState(res.state);
       setSelectedStepVersion(res.step_output?.version ?? null);

@@ -25,6 +25,7 @@ import {
 import { usePlanner } from "@/hooks/usePlanner";
 import { formatINR } from "@/services/api";
 import DatasetImportModal from "@/components/pipeline/DatasetImportModal";
+import AddEventModal from "@/components/pipeline/AddEventModal";
 
 export default function PipelineStudioPage() {
   const {
@@ -46,6 +47,7 @@ export default function PipelineStudioPage() {
   const [showUnassigned, setShowUnassigned] = useState<boolean>(false);
   const [showCustomDrawer, setShowCustomDrawer] = useState<boolean>(false);
   const [showImportModal, setShowImportModal] = useState<boolean>(false);
+  const [showAddEventModal, setShowAddEventModal] = useState<boolean>(false);
 
   const [evCode, setEvCode] = useState("EVT-031");
   const [evName, setEvName] = useState("");
@@ -186,6 +188,15 @@ export default function PipelineStudioPage() {
             >
               <Building2 className="w-3.5 h-3.5 text-slate-950" />
               {activeLabel?.startsWith("demo_case") ? "Solving Demo Case..." : "Run Demo Case (₹3.5L · 120 vs 220 Seats)"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowAddEventModal(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-cyan-300 hover:bg-cyan-200 text-xs font-extrabold text-slate-950 shadow-md transition-all"
+            >
+              <Plus className="w-3.5 h-3.5 text-slate-950" />
+              Add Event
             </button>
 
             <button
@@ -614,6 +625,13 @@ export default function PipelineStudioPage() {
               <p className="text-xs text-slate-500">Event IDs, slots, rooms, minimum staffing, operational status, and verified costs.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddEventModal(true)}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Event
+              </button>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -796,6 +814,16 @@ export default function PipelineStudioPage() {
         busy={busy}
         onClose={() => setShowImportModal(false)}
         onImport={importDataset}
+      />
+
+      <AddEventModal
+        open={showAddEventModal}
+        busy={busy}
+        venues={state?.venues || []}
+        existingCodes={(state?.schedule || []).map((r: any) => r.event_id)}
+        remainingFunds={Number(financials.remaining_funds_inr ?? 0)}
+        onClose={() => setShowAddEventModal(false)}
+        onAddEvent={addEvent}
       />
     </div>
   );

@@ -3917,6 +3917,16 @@ ok
   > I need only prompt.md file remove PROMPTS.md file
 - **Implementation Notes**: Removed `PROMPTS.md`, retained `prompt.md` as the sole chronological prompt registry, and updated `tests/test_prompt_registry.py` accordingly.
 
+
+### P-015
+- **Date**: 2026-12-20 17:44 IST
+- **Category**: Feature Enhancement (Event Creation & Live CP-SAT Scheduling)
+- **Affected Modules**: `frontend/components/pipeline/AddEventModal.tsx`, `frontend/app/page.tsx`, `frontend/app/timetable/page.tsx`, `frontend/hooks/usePlanner.tsx`, `backend/api/planner_routes.py`
+- **Status**: Tested
+- **Original User Request**:
+  > also add the event add option in this project
+- **Implementation Notes**: Built a dedicated full-featured `AddEventModal` (Event ID auto-suggestion, Title, Category, Priority, Attendees, Duration, Event Cost, Min Volunteers, multi-select Required Skills, Preferred Open Venue, Preferred Time Slot, optional Speaker, and live Remaining Funds headroom indicator) wired to prominent `+ Add Event` buttons in the Pipeline Studio Hero, Revised Schedule header, and Timetable & Staffing page, with serverless `prior_updates` continuity.
+
 ### P-013 Progress
 - **2026-12-20 17:27 IST (Implemented & Tested)**:
   - **Current Tracking Status**: `Tested`

@@ -52,6 +52,7 @@ class PlannerEventCreateRequest(BaseModel):
     preferred_venue_id: Optional[int] = None
     preferred_start_slot: Optional[int] = Field(default=24, ge=13, le=80)
     speaker_name: Optional[str] = None
+    prior_updates: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class PlannerEventUpdateRequest(BaseModel):
@@ -152,6 +153,8 @@ def execute_demo_case(
 
 @router.post("/events", status_code=status.HTTP_201_CREATED)
 def add_event_and_replan(payload: PlannerEventCreateRequest, festival_id: int = 1, db: Session = Depends(get_db)):
+    if payload.prior_updates:
+        ensure_replay_continuity(db, payload.prior_updates, festival_id=festival_id)
     code_up = payload.code.strip().upper()
     if db.query(Event).filter(Event.festival_id == festival_id, Event.code == code_up).first():
         raise HTTPException(status_code=409, detail=f"Event ID {code_up} already exists.")
