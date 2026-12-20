@@ -61,9 +61,9 @@ VENUES_SEED = [
     ("VEN-05", "Cybernetics & Robotics Dome", "Indoor Arena", "North Tech Park", 650, False, True, 3500, 4.0, -46.0, 18.0, 10.0, 18.0, "#06b6d4", ["wheelchair_access", "ramp", "accessible_seating", "accessible_restroom"]),
     ("VEN-06", "Starlight Covered Amphitheater", "Amphitheater", "South Cultural Lawn", 900, True, True, 3800, 6.0, 28.0, 24.0, 8.5, 20.0, "#8b5cf6", ["wheelchair_access", "ramp", "accessible_seating", "accessible_restroom"]),
     ("VEN-07", "Quantum AI Systems Lab", "Tech Lab", "North Tech Park", 400, False, True, 2500, -46.0, -32.0, 15.0, 9.0, 14.0, "#14b8a6", FULL_ACC),
-    ("VEN-08", "Heritage Workshop Hall", "Workshop Hall", "West Academic Block", 250, False, True, 2000, -44.0, 6.0, 16.0, 8.5, 14.0, "#3b82f6", FULL_ACC),
-    ("VEN-09", "Nexus Innovation Studio", "Workshop Studio", "East Grounds", 220, False, True, 1700, 44.0, 22.0, 14.0, 8.0, 13.0, "#10b981", FULL_ACC),
-    ("VEN-10", "Founders Compact Seminar Room", "Seminar Room", "West Academic Block", 120, False, True, 1200, -38.0, 32.0, 13.0, 7.5, 12.0, "#f59e0b", FULL_ACC),
+    ("VEN-08", "Heritage Workshop Hall", "Workshop Hall", "West Academic Block", 250, False, True, 2000, -44.0, 6.0, 16.0, 8.5, 14.0, "#3b82f6", FULL_ACC + ["workshop_benches"]),
+    ("VEN-09", "Nexus Innovation Studio", "Workshop Studio", "East Grounds", 220, False, True, 1700, 44.0, 22.0, 14.0, 8.0, 13.0, "#10b981", FULL_ACC + ["workshop_benches"]),
+    ("VEN-10", "Founders Compact Seminar Room", "Seminar Room", "West Academic Block", 120, False, True, 1200, -38.0, 32.0, 13.0, 7.5, 12.0, "#f59e0b", FULL_ACC + ["workshop_benches"]),
 ]
 
 SPONSORS_SEED = [
@@ -106,7 +106,7 @@ EVENTS_CATALOG = [
     ("EVT-013", "Interactive Graphics & Simulation Lab", "Workshop", 3, 350, 90, 31, 7, ["Tech Support", "Audio/AV"], {2: 1, 3: 1, 6: 1}, 8000, "Ishaan Chatterjee", "SPK-07", 1, ["wheelchair_access"]),
     ("EVT-014", "Silicon Frontier: Next-Gen AI Accelerators Keynote", "Keynote", 5, 920, 90, 34, 3, ["Audio/AV", "Hospitality", "Security"], {1: 1, 2: 1, 4: 1, 9: 1}, 12500, "Dr. Kenji Takahashi", "SPK-08", 2, ["wheelchair_access", "accessible_seating"]),
     ("EVT-015", "CleanTech & Smart Campus Symposium", "Tech", 3, 210, 90, 30, 8, ["Hospitality", "Accessibility Support"], {2: 1, 5: 1}, 7000, "Priya Sundaram", "SPK-09", 4, ["wheelchair_access", "ramp"]),
-    ("EVT-016", "Applied AI & Edge Robotics Workshop (200 Seats)", "Workshop", 4, 200, 120, 38, 8, ["Tech Support", "Audio/AV"], {2: 1, 3: 1, 6: 1}, 7500, "Harshvardhan Joshi", None, 5, ["wheelchair_access", "accessible_seating"]),
+    ("EVT-016", "Applied AI & Edge Robotics Workshop (200 Seats)", "Workshop", 4, 200, 120, 38, 8, ["Tech Support", "Audio/AV"], {2: 1, 3: 1, 6: 1}, 7500, "Harshvardhan Joshi", None, 5, ["wheelchair_access", "accessible_seating", "workshop_benches"]),
     ("EVT-017", "Street Choreography Showdown", "Cultural", 4, 1250, 120, 40, 2, ["Audio/AV", "Stage Management", "Crowd Control"], {1: 1, 4: 1, 7: 1, 8: 1}, 12000, "Tanya Kapoor", None, None, ["wheelchair_access", "ramp"]),
     ("EVT-018", "Hackathon Mid-Point Architecture Review", "Flagship", 4, 760, 90, 41, 4, ["Tech Support", "Hospitality"], {2: 1, 6: 1}, 9000, "Vikramaditya Rao", None, 1, ["wheelchair_access", "accessible_seating"]),
     ("EVT-019", "Open-Source Model Evaluation Clinic", "Workshop", 2, 115, 90, 42, 10, ["Tech Support"], {2: 1, 6: 1}, 5500, "Pranav Gupta", None, 5, ["wheelchair_access"]),

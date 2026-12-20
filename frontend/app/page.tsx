@@ -16,6 +16,7 @@ import {
   Sparkles,
   TrendingDown,
   UserCheck,
+  Upload,
   UserMinus,
   Wallet,
   X,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { usePlanner } from "@/hooks/usePlanner";
 import { formatINR } from "@/services/api";
+import DatasetImportModal from "@/components/pipeline/DatasetImportModal";
 
 export default function PipelineStudioPage() {
   const {
@@ -35,6 +37,7 @@ export default function PipelineStudioPage() {
     applyUpdate,
     runOrderedSequence,
     runDemoCase,
+    importDataset,
     addEvent,
   } = usePlanner();
 
@@ -42,6 +45,7 @@ export default function PipelineStudioPage() {
   const [query, setQuery] = useState<string>("");
   const [showUnassigned, setShowUnassigned] = useState<boolean>(false);
   const [showCustomDrawer, setShowCustomDrawer] = useState<boolean>(false);
+  const [showImportModal, setShowImportModal] = useState<boolean>(false);
 
   const [evCode, setEvCode] = useState("EVT-031");
   const [evName, setEvName] = useState("");
@@ -77,9 +81,17 @@ export default function PipelineStudioPage() {
   const spotlight = state?.workshop_spotlight;
   const wsRowInActive = scheduleRows.find((r) => r.event_id === "EVT-016");
 
+  const changedMap = useMemo(() => {
+    const m = new Map<string, any>();
+    for (const c of changeLog) m.set(c.event_id, c);
+    return m;
+  }, [changeLog]);
+
   const filteredSchedule = useMemo(() => {
     return scheduleRows.filter((r) => {
-      const matchSt = statusFilter === "ALL" || r.status === statusFilter;
+      const matchSt =
+        statusFilter === "ALL" ||
+        (statusFilter === "CHANGED" ? changedMap.has(r.event_id) : r.status === statusFilter);
       const q = query.trim().toLowerCase();
       const matchQ =
         !q ||
@@ -89,7 +101,7 @@ export default function PipelineStudioPage() {
         String(r.room_id || "").toLowerCase().includes(q);
       return matchSt && matchQ;
     });
-  }, [scheduleRows, statusFilter, query]);
+  }, [scheduleRows, statusFilter, query, changedMap]);
 
   const counts = useMemo(() => {
     return {
@@ -169,11 +181,20 @@ export default function PipelineStudioPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={runDemoCase}
+              onClick={() => runDemoCase("room_220")}
               className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-950/25 transition-all"
             >
               <Building2 className="w-3.5 h-3.5 text-slate-950" />
-              {activeLabel === "demo_case" ? "Solving Demo Case..." : "Run Demo Case (₹3.5L · 120 vs 220 Seats)"}
+              {activeLabel?.startsWith("demo_case") ? "Solving Demo Case..." : "Run Demo Case (₹3.5L · 120 vs 220 Seats)"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 text-xs font-extrabold text-slate-950 shadow-md transition-all"
+            >
+              <Upload className="w-3.5 h-3.5 text-slate-950" />
+              Import JSON
             </button>
 
             <button
@@ -355,15 +376,51 @@ export default function PipelineStudioPage() {
                 {spotlight.event_name} — Replacement Room Decision Graphic (120 vs 220 Seats)
               </h2>
             </div>
-            <span
-              className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold border ${
-                wsRowInActive?.room_id === "VEN-09"
-                  ? "bg-emerald-50 border-emerald-400 text-emerald-800"
-                  : "bg-indigo-50 border-indigo-300 text-indigo-800"
-              }`}
-            >
-              Active Placement: {wsRowInActive?.room_id || "Cancelled"} ({wsRowInActive?.room_capacity || 0} seats) · {wsRowInActive?.slot}
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold border ${
+                  wsRowInActive?.status === "Cancelled"
+                    ? "bg-rose-50 border-rose-400 text-rose-800"
+                    : wsRowInActive?.room_id === "VEN-09"
+                    ? "bg-emerald-50 border-emerald-400 text-emerald-800"
+                    : "bg-indigo-50 border-indigo-300 text-indigo-800"
+                }`}
+              >
+                Active Placement: {wsRowInActive?.room_id || "Cancelled"} ({wsRowInActive?.room_capacity || 0} seats) · {wsRowInActive?.slot}
+              </span>
+            </div>
+          </div>
+
+          <div className="mb-4 p-3 rounded-2xl surface-well flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-slate-700">
+              Test All 3 Demo Case Decision Branches (₹3.5L Budget + VEN-08 Lost):
             </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => runDemoCase("room_220")}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold shadow-sm transition-colors"
+              >
+                Branch A: 220-Seat Free → Use VEN-09
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => runDemoCase("shift_slot")}
+                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold shadow-sm transition-colors"
+              >
+                Branch B: 220-Seat Busy → Shift Slot
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => runDemoCase("cancel")}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold shadow-sm transition-colors"
+              >
+                Branch C: 220-Seat Closed → Cancel
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
@@ -437,7 +494,13 @@ export default function PipelineStudioPage() {
                 <span className="font-mono font-extrabold text-emerald-950">VEN-09 · 220-Seat Option</span>
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-600 text-white flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" />
-                  {wsRowInActive?.room_id === "VEN-09" ? "SELECTED BY CP-SAT" : "FEASIBLE STANDBY (220 ≥ 200)"}
+                  {spotlight.replacement_220_room?.status === "closed"
+                    ? "CLOSED (BRANCH C)"
+                    : wsRowInActive?.room_id === "VEN-09"
+                    ? wsRowInActive?.moved_slot
+                      ? "SELECTED · SHIFTED SLOT"
+                      : "SELECTED BY CP-SAT"
+                    : "FEASIBLE STANDBY (220 ≥ 200)"}
                 </span>
               </div>
               <div className="text-sm font-extrabold text-slate-900 mt-1.5">Nexus Innovation Studio</div>
@@ -561,16 +624,20 @@ export default function PipelineStudioPage() {
                 />
               </div>
               <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 text-[11px]">
-                {["ALL", "Completed", "Scheduled", "Moved", "Cancelled"].map((st) => (
+                {["ALL", "CHANGED", "Completed", "Scheduled", "Moved", "Cancelled"].map((st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setStatusFilter(st)}
                     className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
-                      statusFilter === st ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                      statusFilter === st
+                        ? st === "CHANGED"
+                          ? "bg-amber-500 text-white shadow-sm"
+                          : "bg-indigo-600 text-white shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    {st}
+                    {st === "CHANGED" ? `Changed (${changeLog.length})` : st}
                   </button>
                 ))}
               </div>
@@ -590,8 +657,17 @@ export default function PipelineStudioPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/80 bg-white">
-                {filteredSchedule.map((r, idx) => (
-                  <tr key={r.event_id} className={`${idx % 2 === 1 ? "bg-slate-50/55" : "bg-white"} hover:bg-indigo-50/50 transition-colors`}>
+                {filteredSchedule.map((r, idx) => {
+                  const diffEntry = changedMap.get(r.event_id);
+                  const rowAccent = diffEntry
+                    ? diffEntry.action === "CANCELLED"
+                      ? "bg-rose-50/55 border-l-4 border-l-rose-500"
+                      : "bg-amber-50/55 border-l-4 border-l-amber-500"
+                    : idx % 2 === 1
+                    ? "bg-slate-50/55"
+                    : "bg-white";
+                  return (
+                  <tr key={r.event_id} className={`${rowAccent} hover:bg-indigo-50/50 transition-colors`}>
                     <td className="py-3 px-3.5 align-top">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono font-extrabold text-indigo-700">{r.event_id}</span>
@@ -640,7 +716,8 @@ export default function PipelineStudioPage() {
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -698,6 +775,13 @@ export default function PipelineStudioPage() {
                       <span>Slot: {c.from_slot} → {c.to_slot}</span>
                       <span className={`font-bold ${c.cost_delta_inr <= 0 ? "text-emerald-700" : "text-amber-700"}`}>{c.cost_delta_inr > 0 ? "+" : ""}{formatINR(c.cost_delta_inr)}</span>
                     </div>
+                    {Array.isArray(c.from_staffing) &&
+                      Array.isArray(c.to_staffing) &&
+                      c.from_staffing.join(",") !== c.to_staffing.join(",") && (
+                        <div className="text-[10px] text-indigo-700 pt-0.5 border-t border-slate-100">
+                          Staffing: {(c.from_staffing || []).join(", ") || "none"} → {(c.to_staffing || []).join(", ") || "released"}
+                        </div>
+                      )}
                   </div>
                   <p className="text-[11px] text-slate-700 leading-relaxed">{c.reason}</p>
                 </div>
@@ -706,6 +790,13 @@ export default function PipelineStudioPage() {
           </div>
         </div>
       </section>
+
+      <DatasetImportModal
+        open={showImportModal}
+        busy={busy}
+        onClose={() => setShowImportModal(false)}
+        onImport={importDataset}
+      />
     </div>
   );
 }

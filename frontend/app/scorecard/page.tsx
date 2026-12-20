@@ -1,10 +1,19 @@
 "use client";
 
 import React from "react";
-import { Award, CheckCircle2, Download, FileJson, Scale, ShieldCheck } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
+import { Award, CheckCircle2, Download, FileJson, Layers, Scale, ShieldCheck } from "lucide-react";
 import { usePlanner } from "@/hooks/usePlanner";
 import { formatINR } from "@/services/api";
+
+const RubricBarChart = dynamic(() => import("@/components/scorecard/RubricBarChart"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-56 rounded-2xl bg-slate-100 border border-slate-200 animate-pulse flex items-center justify-center text-xs font-mono text-slate-400">
+      Loading Rubric Chart...
+    </div>
+  ),
+});
 
 const COLORS = ["#4f46e5", "#0284c7", "#7c3aed", "#059669", "#d97706"];
 const TOP_BORDERS = [
@@ -39,6 +48,46 @@ export default function CaseScorecardPage() {
     max: b.max,
   }));
 
+  const formatStepForExport = (st: any) => {
+    const rows: any[] = st?.schedule || [];
+    const fin = st?.financials || {};
+    return {
+      version: st?.version,
+      update: st?.update_applied || { title: st?.label || `Step v${st?.version}` },
+      solver: st?.solver || null,
+      total_spend_inr: fin.total_spend_inr,
+      remaining_funds_inr: fin.remaining_funds_inr,
+      available_budget_inr: fin.available_budget_inr,
+      unassigned_volunteers: st?.workforce_summary?.unassigned_volunteers || [],
+      revised_schedule: rows.map((r: any) => ({
+        event_id: r.event_id,
+        name: r.name,
+        slot: r.slot,
+        room: r.room_id ? `${r.room_id} (${r.room_capacity} seats)` : null,
+        staffing: r.staffing,
+        status: r.status,
+        costs: {
+          event_cost_inr: r.event_cost_inr,
+          room_cost_inr: r.room_cost_inr,
+          total_cost_inr: r.total_cost_inr,
+        },
+        requirements_met: r.requirements_met,
+      })),
+      change_log: st?.change_log || [],
+      case_score: st?.case_score || null,
+    };
+  };
+
+  const downloadJson = (obj: any, filename: string) => {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const exportRequiredOutputJson = () => {
     const payload = {
       version: activeVer,
@@ -65,17 +114,22 @@ export default function CaseScorecardPage() {
       change_log: changeLog,
       case_score: scoreObj,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `festivalos-required-output-v${activeVer}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(payload, `festivalos-required-output-v${activeVer}.json`);
+  };
+
+  const exportAllUpdatesJson = () => {
+    const bundle = {
+      festival: state?.festival,
+      total_versions: steps.length,
+      updates_trace: steps.map(formatStepForExport),
+    };
+    const lastVer = steps[steps.length - 1]?.version ?? activeVer;
+    downloadJson(bundle, `festivalos-all-updates-v1-to-v${lastVer}.json`);
   };
 
   const exportScheduleCsv = () => {
-    const header = "Event_ID,Name,Priority,Attendees,Slot,Room,Room_Seats,Staffing,Status,Event_Cost_INR,Room_Cost_INR,Total_Cost_INR,Requirements_Met\n";
+    const header =
+      "Event_ID,Name,Priority,Attendees,Slot,Room,Room_Seats,Staffing,Status,Event_Cost_INR,Room_Cost_INR,Total_Cost_INR,Requirements_Met\n";
     const lines = scheduleRows.map((r) =>
       [
         r.event_id,
@@ -118,7 +172,7 @@ export default function CaseScorecardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {steps.length > 1 && (
             <select
               aria-label="Inspect Version Score"
@@ -135,22 +189,29 @@ export default function CaseScorecardPage() {
           )}
           <button
             type="button"
-            onClick={exportRequiredOutputJson}
-            className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold flex items-center gap-1.5 shadow-md"
+            onClick={exportAllUpdatesJson}
+            className="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 font-extrabold flex items-center gap-1.5 shadow-md"
           >
-            <FileJson className="w-3.5 h-3.5" /> Export Required JSON
+            <Layers className="w-3.5 h-3.5" /> Export All Steps (v1→v{steps[steps.length - 1]?.version ?? 1})
+          </button>
+          <button
+            type="button"
+            onClick={exportRequiredOutputJson}
+            className="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold flex items-center gap-1.5 shadow-md"
+          >
+            <FileJson className="w-3.5 h-3.5" /> Export v{activeVer} JSON
           </button>
           <button
             type="button"
             onClick={exportScheduleCsv}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-950 font-extrabold flex items-center gap-1.5 shadow-md"
+            className="px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-950 font-extrabold flex items-center gap-1.5 shadow-md"
           >
-            <Download className="w-3.5 h-3.5 text-indigo-600" /> Export CSV
+            <Download className="w-3.5 h-3.5 text-indigo-600" /> CSV
           </button>
         </div>
       </section>
 
-      {/* Pure White Radial Gauge + Instant Bar Chart */}
+      {/* Pure White Radial Gauge + Lazy-Loaded Recharts Bar Chart */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-4 surface-panel rounded-3xl p-6 flex flex-col items-center justify-center text-center space-y-4">
           <div className="relative w-44 h-44 flex items-center justify-center">
@@ -201,35 +262,7 @@ export default function CaseScorecardPage() {
               Max = 30 + 20 + 20 + 20 + 10 = 100
             </span>
           </div>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="fullLabel" stroke="#475569" fontSize={11} fontWeight={600} />
-                <YAxis domain={[0, 30]} stroke="#475569" fontSize={11} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#ffffff",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "12px",
-                    fontSize: "12px",
-                    color: "#0f172a",
-                  }}
-                />
-                <Bar
-                  dataKey="earned"
-                  name="Points Earned"
-                  radius={[8, 8, 0, 0]}
-                  isAnimationActive={false}
-                  background={{ fill: "#f1f5f9", radius: 8 }}
-                >
-                  {chartData.map((_: any, idx: number) => (
-                    <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <RubricBarChart data={chartData} />
         </div>
       </section>
 
@@ -296,14 +329,14 @@ export default function CaseScorecardPage() {
 
           <div className="p-4 rounded-2xl bg-violet-50/70 border border-violet-300 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-bold text-violet-900">3. Schedule Diffs == Change Log</span>
+              <span className="font-mono text-[11px] font-bold text-violet-900">3. Schedule &amp; Staffing Diffs == Change Log</span>
               <CheckCircle2 className={`w-4 h-4 ${cons.change_log_matches_schedule_diffs ? "text-emerald-600" : "text-rose-600"}`} />
             </div>
             <div className="font-mono text-sm font-extrabold text-slate-900">
               {changeLog.length} Change Log Entries Verified
             </div>
             <p className="text-[11px] text-slate-600">
-              Every moved, rescheduled, or cancelled event has a 1-to-1 explanatory record in the change log.
+              Every moved, rescheduled, staff-reassigned, or cancelled event has a 1-to-1 explanatory record in the change log.
             </p>
           </div>
         </div>

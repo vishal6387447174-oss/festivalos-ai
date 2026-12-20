@@ -3,6 +3,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiFetch, getWsUrl } from "@/services/api";
 
+export type DemoBranch = "room_220" | "shift_slot" | "cancel";
+
 interface PlannerContextValue {
   state: any;
   loading: boolean;
@@ -15,7 +17,8 @@ interface PlannerContextValue {
   refresh: () => Promise<void>;
   applyUpdate: (updateType: string, parameters?: Record<string, any>) => Promise<void>;
   runOrderedSequence: () => Promise<void>;
-  runDemoCase: () => Promise<void>;
+  runDemoCase: (branch?: DemoBranch) => Promise<void>;
+  importDataset: (payload: Record<string, any>) => Promise<void>;
   resetPlan: () => Promise<void>;
   addEvent: (payload: Record<string, any>) => Promise<void>;
   deleteEvent: (eventId: number) => Promise<void>;
@@ -79,9 +82,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     setBusy(true);
     setActiveLabel(updateType);
     try {
+      const priorUpdates = Array.isArray(state?.applied_update_specs) ? state.applied_update_specs : [];
       const res = await apiFetch("/api/planner/updates/apply", {
         method: "POST",
-        body: JSON.stringify({ update_type: updateType, parameters }),
+        body: JSON.stringify({
+          update_type: updateType,
+          parameters,
+          prior_updates: priorUpdates,
+        }),
       });
       setState(res.state);
       setSelectedStepVersion(res.step_output?.version ?? null);
@@ -113,16 +121,48 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const runDemoCase = async () => {
+  const runDemoCase = async (branch: DemoBranch = "room_220") => {
     setBusy(true);
-    setActiveLabel("demo_case");
+    setActiveLabel(`demo_case_${branch}`);
     try {
-      const res = await apiFetch("/api/planner/demo-case", { method: "POST" });
+      const res = await apiFetch(`/api/planner/demo-case?branch=${branch}`, {
+        method: "POST",
+        body: JSON.stringify({ branch }),
+      });
       setState(res.final_state);
       setSelectedStepVersion(res.demo_step?.version ?? null);
-      notify("ok", "Demo Case solved: Budget -30% to ₹3.5L & 200-seat workshop relocated to 220-seat room (120-seat rejected).");
+      const msgs: Record<DemoBranch, string> = {
+        room_220: "Demo Branch A: Budget -30% to ₹3.5L; 200-seat workshop relocated to 220-seat VEN-09 (120-seat rejected).",
+        shift_slot: "Demo Branch B: 220-seat VEN-09 busy at original slot; workshop shifted to feasible open slot in VEN-09.",
+        cancel: "Demo Branch C: 220-seat VEN-09 unavailable (only 120-seat VEN-10 open); workshop cleanly cancelled (0 infeasible credit).",
+      };
+      notify("ok", msgs[branch]);
     } catch (e: any) {
       notify("err", e.message || "Failed to run Demo Case.");
+    } finally {
+      setBusy(false);
+      setActiveLabel(null);
+    }
+  };
+
+  const importDataset = async (payload: Record<string, any>) => {
+    setBusy(true);
+    setActiveLabel("import_dataset");
+    try {
+      const res = await apiFetch("/api/planner/import", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setState(res.state);
+      setSelectedStepVersion(res.state?.festival?.schedule_version ?? 1);
+      const c = res.imported_counts || {};
+      notify(
+        "ok",
+        `Imported ${c.events || 0} events, ${c.venues || 0} rooms, ${c.volunteers || 0} volunteers — solved via OR-Tools CP-SAT.`
+      );
+    } catch (e: any) {
+      notify("err", e.message || "Custom dataset import failed.");
+      throw e;
     } finally {
       setBusy(false);
       setActiveLabel(null);
@@ -196,6 +236,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
         applyUpdate,
         runOrderedSequence,
         runDemoCase,
+        importDataset,
         resetPlan,
         addEvent,
         deleteEvent,

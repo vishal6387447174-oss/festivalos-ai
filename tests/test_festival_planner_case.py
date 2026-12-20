@@ -175,3 +175,105 @@ def test_100_point_rubric_and_zero_credit_for_infeasible_assignment():
         )
         assert add_res.status_code == 201, add_res.text
         client.post("/api/planner/reset")
+
+
+def test_demo_case_all_three_branches_room_shift_and_cancel():
+    with TestClient(app) as client:
+        # Branch A: 220-seat VEN-09 free at original slot -> moves room, preserves slot
+        res_a = client.post("/api/planner/demo-case?branch=room_220")
+        assert res_a.status_code == 200, res_a.text
+        ws_a = next(r for r in res_a.json()["demo_step"]["schedule"] if r["event_id"] == "EVT-016")
+        assert ws_a["room_id"] == "VEN-09"
+        assert ws_a["room_capacity"] == 220
+        assert ws_a["moved_slot"] is False
+        assert ws_a["requirements_met"] is True
+
+        # Branch B: 220-seat VEN-09 busy at original slot -> shifts to a feasible conflict-free slot in VEN-09
+        res_b = client.post("/api/planner/demo-case?branch=shift_slot")
+        assert res_b.status_code == 200, res_b.text
+        ws_b = next(r for r in res_b.json()["demo_step"]["schedule"] if r["event_id"] == "EVT-016")
+        assert ws_b["room_id"] == "VEN-09"
+        assert ws_b["room_capacity"] == 220
+        assert ws_b["moved_slot"] is True
+        assert ws_b["requirements_met"] is True
+
+        # Branch C: 220-seat VEN-09 also unavailable (only 120-seat VEN-10 open among workshop rooms) -> cancels cleanly
+        res_c = client.post("/api/planner/demo-case?branch=cancel")
+        assert res_c.status_code == 200, res_c.text
+        ws_c = next(r for r in res_c.json()["demo_step"]["schedule"] if r["event_id"] == "EVT-016")
+        assert ws_c["room_id"] is None
+        assert ws_c["status"] == "Cancelled"
+        assert res_c.json()["demo_step"]["case_score"]["all_constraints_satisfied"] is True
+
+
+def test_custom_dataset_json_export_import_and_all_updates_bundle():
+    with TestClient(app) as client:
+        client.post("/api/planner/reset")
+        tpl = client.get("/api/planner/input-dataset")
+        assert tpl.status_code == 200, tpl.text
+        dataset = tpl.json()
+        assert dataset["available_budget_inr"] == 500000
+        assert len(dataset["venues"]) == 10
+        assert len(dataset["volunteers"]) == 50
+        assert len(dataset["events"]) == 30
+
+        # Customize dataset & include an ordered update
+        dataset["festival_name"] = "JUDGE TEST FEST 2027"
+        dataset["updates"] = [
+            {"update_type": "speaker_cancellation", "parameters": {"event_code": "EVT-014"}}
+        ]
+        imp = client.post("/api/planner/import", json=dataset)
+        assert imp.status_code == 200, imp.text
+        imp_data = imp.json()
+        assert imp_data["imported_counts"]["events"] == 30
+        assert imp_data["imported_counts"]["updates_executed"] == 1
+        assert imp_data["state"]["festival"]["name"] == "JUDGE TEST FEST 2027"
+        assert imp_data["state"]["case_score"]["all_constraints_satisfied"] is True
+
+        # Verify Multi-Update Bundle Export returns v1 and v2
+        bundle = client.get("/api/planner/export-all-updates")
+        assert bundle.status_code == 200, bundle.text
+        bdata = bundle.json()
+        assert bdata["total_versions"] == 2
+        assert len(bdata["updates_trace"]) == 2
+        assert bdata["updates_trace"][1]["update_applied"]["type"] == "speaker_cancellation"
+
+        client.post("/api/planner/reset")
+
+
+def test_serverless_prior_updates_replay_and_staffing_change_log():
+    with TestClient(app) as client:
+        client.post("/api/planner/reset")
+
+        # Simulate a client that already applied speaker_cancellation on Instance A,
+        # then hits a fresh cold container (DB at v1) for Update 2 (venue_closures)
+        res = client.post(
+            "/api/planner/updates/apply",
+            json={
+                "update_type": "venue_closures",
+                "parameters": {"venue_codes": ["VEN-04", "VEN-08"]},
+                "prior_updates": [
+                    {"update_type": "speaker_cancellation", "parameters": {"event_code": "EVT-014"}}
+                ],
+            },
+        )
+        assert res.status_code == 200, res.text
+        state = res.json()["state"]
+        # Replayed v2 (speaker_cancellation) + applied v3 (venue_closures)
+        assert state["festival"]["schedule_version"] == 3
+        assert len(state["applied_update_specs"]) == 2
+        assert state["case_score"]["consistency_checks"]["change_log_matches_schedule_diffs"] is True
+
+        # Volunteer absence should trigger staffing reassignments logged in change_log with 10/10 consistency
+        vol_res = client.post(
+            "/api/planner/updates/apply",
+            json={
+                "update_type": "volunteer_absence",
+                "parameters": {"count": 8},
+                "prior_updates": state["applied_update_specs"],
+            },
+        )
+        assert vol_res.status_code == 200, vol_res.text
+        v_step = vol_res.json()["step_output"]
+        assert v_step["case_score"]["consistency_checks"]["change_log_matches_schedule_diffs"] is True
+        client.post("/api/planner/reset")

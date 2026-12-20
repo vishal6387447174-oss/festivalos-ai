@@ -161,10 +161,14 @@ def compute_case_score(
         for r in schedule_rows:
             prev = previous_schedule_map.get(r["event_id"])
             if prev:
+                prev_vols = sorted(prev.get("staffing", {}).get("volunteers", []))
+                curr_vols = sorted(r.get("staffing", {}).get("volunteers", []))
+                staff_diff = (r.get("status") not in ("Completed", "Cancelled")) and (prev_vols != curr_vols)
                 if (
                     prev.get("room_id") != r.get("room_id")
                     or prev.get("start_slot") != r.get("start_slot")
                     or prev.get("status") != r.get("status")
+                    or staff_diff
                 ):
                     actual_changed_ids.add(r["event_id"])
         changelog_matches = actual_changed_ids.issubset(logged_ids)

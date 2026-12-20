@@ -3604,31 +3604,56 @@ Affected modules: optimization-engine/, backend/, frontend/, tests/
 <details>
 <summary>Original owner wording (verbatim)</summary>
 
-Build a planner for a fictional college festival with 5,000 attendees, 50 volunteers, 10 venues, 30 events and INR 5 lakh remaining. Keep the festival running as conditions change.
-
-What to build
-
-Read the timetable, venue capacities, volunteer shifts, event priorities, available budget and operating costs. Produce a feasible starting plan.
-Process updates in order. A speaker cancels, two venues close and a sponsor withdraws. Revise upcoming events while keeping completed ones fixed.
-Respect venue capacities, minimum staffing, time conflicts and the revised budget. Count an event only if all its requirements are met.
-Explain which events moved or were cancelled and why. Show total spending, unassigned volunteers and the impact of each update.
-Demo case
-
-The budget drops by 30% to INR 3.5 lakh. A workshop for 200 loses its room. The available replacements seat 120 and 220 people.
-
-Use the 220-seat venue if it is affordable, available and staffed. Otherwise move the event to a feasible slot or cancel it. The smaller room alone cannot serve 200 people.
-
-Required output
-
-Return a revised schedule after each update with event IDs, slots, rooms, staffing, status and costs. Include total spend, remaining funds and a change log with reasons.
-
-Case score · 100 points
-
-30 points for completed events
-20 for budget efficiency
-20 for resource allocation
-20 for adapting to disruptions
-10 for consistency between the schedule, costs and change log
+Build a planner for a fictional college festival with 5,000 attendees, 50 volunteers, 10 venues, 30 events and INR 5 lakh remaining. Keep the festival running as conditions change.
+
+
+
+What to build
+
+
+
+Read the timetable, venue capacities, volunteer shifts, event priorities, available budget and operating costs. Produce a feasible starting plan.
+
+Process updates in order. A speaker cancels, two venues close and a sponsor withdraws. Revise upcoming events while keeping completed ones fixed.
+
+Respect venue capacities, minimum staffing, time conflicts and the revised budget. Count an event only if all its requirements are met.
+
+Explain which events moved or were cancelled and why. Show total spending, unassigned volunteers and the impact of each update.
+
+Demo case
+
+
+
+The budget drops by 30% to INR 3.5 lakh. A workshop for 200 loses its room. The available replacements seat 120 and 220 people.
+
+
+
+Use the 220-seat venue if it is affordable, available and staffed. Otherwise move the event to a feasible slot or cancel it. The smaller room alone cannot serve 200 people.
+
+
+
+Required output
+
+
+
+Return a revised schedule after each update with event IDs, slots, rooms, staffing, status and costs. Include total spend, remaining funds and a change log with reasons.
+
+
+
+Case score · 100 points
+
+
+
+30 points for completed events
+
+20 for budget efficiency
+
+20 for resource allocation
+
+20 for adapting to disruptions
+
+10 for consistency between the schedule, costs and change log
+
 Infeasible assignments earn no completion credit. /plan deply is project ko check kro and isme jitna diya hai utna hi add kro and jitna bhi extra is project mein hai sab hta do project ko deep anlyise kro and project ko utlta primium banao and ui /ux  ans grafic ko bhi primun banao  #pipe line # grafic # feature
 
 </details>
@@ -3763,6 +3788,38 @@ keep all the prompts that we used yet in prompt.md file and update it
 
 ---
 
+### P-012.1 — Hackathon Readiness & 100-Point Problem Statement Gap Audit Request
+
+Date: 2026-12-20T11:33:19Z
+Category: Product & Judging Audit Against 100-Point Problem Statement
+Status: Tested
+Affected modules: System-wide audit (Input reader, Serverless persistence, 3-Branch Demo Case, Multi-update JSON export & staffing diffs, Schedule diff filter & bundle size).
+
+<details>
+<summary>Original owner wording (verbatim)</summary>
+
+what features are looking good and what features are must be enhanced for hackathon and according to the given problem statement
+
+</details>
+
+---
+
+### P-013 — Implement All 5 Hackathon-Winning Enhancements
+
+Date: 2026-12-20T11:42:44Z
+Category: Custom Dataset JSON Import, Vercel Serverless Multi-Instance Continuity, 3-Branch Demo Case (220-Seat / Shift Slot / Cancel), Multi-Update Trace Export & Staffing Diffs, Changed-Only Filter & Bundle Optimization
+Status: In Progress
+Affected modules: backend/services/pipeline_service.py, backend/services/evaluation_service.py, backend/api/planner_routes.py, frontend/hooks/usePlanner.tsx, frontend/app/page.tsx, frontend/app/scorecard/page.tsx, frontend/components/scorecard/RubricBarChart.tsx, tests/test_festival_planner_case.py, prompt.md, PROMPTS.md.
+
+<details>
+<summary>Original owner wording (verbatim)</summary>
+
+ok
+
+</details>
+
+---
+
 ## IMPLEMENTATION PROGRESS LOG
 
 ### P-001 Progress
@@ -3850,6 +3907,17 @@ keep all the prompts that we used yet in prompt.md file and update it
 ### P-012 Progress
 - **2026-12-20 16:48 IST (Implemented & Tested)**: Recovered the full verbatim `P-001` baseline specification from git history (`d7005f1`) and extracted all 27 chronological owner prompts verbatim (`P-002` through `P-012`, including every intermediate operational, deployment, UI/UX, and pruning instruction) into `prompt.md`, verified zero secrets/credentials, and synchronized `PROMPTS.md`.
 
+### P-013 Progress
+- **2026-12-20 17:27 IST (Implemented & Tested)**:
+  - **Current Tracking Status**: `Tested`
+  - **1. Custom Dataset JSON Reader & Importer (`backend/services/import_service.py`, `DatasetImportModal.tsx`, `GET /api/planner/input-dataset`, `POST /api/planner/import`)**: Judges can inspect/download the 30-event/10-room/50-volunteer template JSON or upload/paste any custom dataset + ordered updates to solve live via OR-Tools CP-SAT.
+  - **2. Vercel Serverless Multi-Instance Continuity (`pipeline_service.py::ensure_replay_continuity`, `usePlanner.tsx`)**: Client passes `prior_updates` (`applied_update_specs`) on every sequential update so cold Vercel containers deterministically replay prior steps (`v1 → v2 → v3 → v4`) without losing state.
+  - **3. All 3 Branches of the Exact Demo Case (`POST /api/planner/demo-case?branch=room_220|shift_slot|cancel`, `page.tsx`, `seed.py`)**: Added `"workshop_benches"` facility modeling on `EVT-016` and workshop rooms `VEN-08 (250)`, `VEN-09 (220)`, `VEN-10 (120)` plus interactive 3-branch switcher (`Branch A: Use 220-Seat Room`, `Branch B: 220-Seat Busy → Shift Slot`, `Branch C: 220-Seat Closed → Cancel`).
+  - **4. Volunteer Shift-Swap Diffs & Multi-Update Bundle Export (`pipeline_service.py`, `evaluation_service.py`, `GET /api/planner/export-all-updates`, `scorecard/page.tsx`)**: Added `from_staffing` → `to_staffing` & `"STAFFING_REASSIGNED"` tracking in change logs + 10-pt consistency verification, plus one-click **"Export All Steps (`v1→vN`)"** JSON download.
+  - **5. Judge UX Speed & Core Web Vitals (`page.tsx`, `RubricBarChart.tsx`, `scorecard/page.tsx`)**: Added **"Changed (N)"** filter pill and highlighted changed rows in Revised Schedule, and dynamically lazy-loaded Recharts via `next/dynamic(..., { ssr: false })`, cutting `/scorecard` First Load JS from `196 kB` down to `97.1 kB` (`-50.5%`).
+  - **Automated Verification**: `12/12` Pytest suites passed (`100%`) and `next build` succeeded cleanly across all 4 routes with `0` TypeScript/lint errors.
+
+
 ---
 
 ## IMPLEMENTATION STATUS SUMMARY
@@ -3873,3 +3941,4 @@ keep all the prompts that we used yet in prompt.md file and update it
 - **2026-12-19 (`P-002`..`P-006`)**: `17/17` Pytest suites passed; `next build` passed across 31 routes.
 - **2026-12-20 (`P-007`..`P-008`)**: `18/18` Pytest suites passed; deployed live on Vercel.
 - **2026-12-20 (`P-009`..`P-012`)**: `9/9` focused 100-point Pytest suites passed (`100%`), `next build` passed across all 4 focused views (`/`, `/timetable`, `/campus-3d`, `/scorecard`), and live Vercel endpoints verified (`HTTP 200`).
+- **2026-12-20 (`P-013`)**: `12/12` Pytest suites passed (`100%`, covering all 3 Demo Case branches, custom JSON dataset import/export, serverless `prior_updates` replay continuity, and staffing reassignment change-log consistency); `next build` passed with `/scorecard` First Load JS reduced from `196 kB` to `97.1 kB`.

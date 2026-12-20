@@ -283,11 +283,14 @@ def _compute_change_log(
             })
             continue
 
+        prev_vols = sorted(p.get("staffing", {}).get("volunteers", []))
+        curr_vols = sorted(r.get("staffing", {}).get("volunteers", []))
         room_changed = p.get("room_id") != r.get("room_id")
         slot_changed = p.get("start_slot") != r.get("start_slot")
         status_changed = p.get("status") != r.get("status")
+        staffing_changed = (r["status"] not in ("Completed", "Cancelled")) and (prev_vols != curr_vols)
 
-        if not (room_changed or slot_changed or status_changed):
+        if not (room_changed or slot_changed or status_changed or staffing_changed):
             continue
 
         if r["status"] == "Cancelled" and p.get("status") != "Cancelled":
@@ -298,11 +301,24 @@ def _compute_change_log(
             action = "MOVED_ROOM"
         elif slot_changed:
             action = "RESCHEDULED_SLOT"
+        elif staffing_changed and not status_changed:
+            action = "STAFFING_REASSIGNED"
         else:
             action = "STATUS_UPDATED"
 
         from_rm = f"{p['room_id']} ({p.get('room_capacity', '')} seats)" if p.get("room_id") else "Unassigned"
         to_rm = f"{r['room_id']} ({r['room_capacity']} seats)" if r.get("room_id") else "Cancelled"
+        base_reason = explanations_by_code.get(code) or r["reason"]
+        if action == "STAFFING_REASSIGNED":
+            reason_str = (
+                f"Room and slot preserved; volunteer shift roster reassigned "
+                f"({', '.join(prev_vols) or 'none'} → {', '.join(curr_vols) or 'none'}) to maintain non-overlapping skill coverage."
+            )
+        elif staffing_changed and r["status"] != "Cancelled":
+            reason_str = f"{base_reason} Staffing updated: {', '.join(prev_vols)} → {', '.join(curr_vols)}."
+        else:
+            reason_str = base_reason
+
         changes.append({
             "event_id": code,
             "event_name": r["name"],
@@ -313,8 +329,10 @@ def _compute_change_log(
             "to_slot": r["slot"],
             "from_room": from_rm,
             "to_room": to_rm,
+            "from_staffing": prev_vols,
+            "to_staffing": curr_vols,
             "cost_delta_inr": int(r["total_cost_inr"]) - int(p.get("total_cost_inr", 0)),
-            "reason": explanations_by_code.get(code) or r["reason"],
+            "reason": reason_str,
         })
     return changes
 
@@ -356,6 +374,7 @@ def build_planner_state(db: Session, festival_id: int = 1) -> Dict[str, Any]:
                 "trigger_source": vr.trigger_source,
                 "created_at": vr.created_at.isoformat(),
                 "update_applied": snap.get("update_applied") if isinstance(snap, dict) else None,
+                "update_spec": snap.get("update_spec") if isinstance(snap, dict) else None,
                 "financials": snap.get("financials") if isinstance(snap, dict) else None,
                 "workforce_summary": {
                     "assigned_upcoming_count": snap.get("workforce", {}).get("assigned_upcoming_count"),
@@ -479,6 +498,7 @@ def build_planner_state(db: Session, festival_id: int = 1) -> Dict[str, Any]:
         "workshop_spotlight": _build_workshop_room_spotlight(db, festival_id),
         "case_score": score,
         "pipeline_steps": pipeline_steps,
+        "applied_update_specs": [s["update_spec"] for s in pipeline_steps if s.get("update_spec")],
     }
 
 
@@ -597,20 +617,43 @@ def apply_pipeline_update(
         ))
 
     elif update_type == "demo_case":
+        branch = params.get("branch", "room_220")
         target_budget = int(params.get("target_budget_inr", 350000))
         delta = max(0, prev_budget - target_budget)
         b = db.query(Budget).filter(Budget.festival_id == festival_id).first()
         if b and delta > 0:
             b.direct_budget_cut = (b.direct_budget_cut or 0) + delta
         v8 = db.query(Venue).filter(Venue.festival_id == festival_id, Venue.code == "VEN-08").first()
+        v9 = db.query(Venue).filter(Venue.festival_id == festival_id, Venue.code == "VEN-09").first()
+        ev16 = db.query(Event).filter(Event.festival_id == festival_id, Event.code == "EVT-016").first()
         if v8 and v8.status == "open":
             v8.status = "closed"
             v8.live_occupancy = 0
-        update_title = "Demo Case — Budget -30% to ₹3,50,000 & 200-Seat Workshop Room Closes"
-        update_desc = (
-            "Budget dropped 30% from ₹5,00,000 to ₹3,50,000 and VEN-08 (250 seats, hosting 200-person workshop EVT-016) closed. "
-            "Available replacements include VEN-10 (120 seats) and VEN-09 (220 seats)."
-        )
+
+        if branch == "shift_slot" and v9 and ev16:
+            s_blk = max(0, (ev16.start_slot or 38) - 2)
+            e_blk = min(83, (ev16.end_slot or 42) + 2)
+            v9.blackout_intervals_json = json.dumps([[s_blk, e_blk]])
+            update_title = "Demo Case (Branch B: 220-Seat Busy at Slot → Shift Slot)"
+            update_desc = (
+                "Budget dropped 30% to ₹3,50,000, VEN-08 (250 seats) closed, and VEN-09 (220 seats) is occupied during "
+                "EVT-016's original window. VEN-10 (120 seats) rejected; EVT-016 moved to a feasible open slot in VEN-09."
+            )
+        elif branch == "cancel" and v9:
+            v9.status = "closed"
+            v9.live_occupancy = 0
+            update_title = "Demo Case (Branch C: 220-Seat Unavailable → Cancel Workshop)"
+            update_desc = (
+                "Budget dropped 30% to ₹3,50,000, VEN-08 (250 seats) closed, and VEN-09 (220 seats) is unavailable — leaving "
+                "only 120-seat VEN-10 open among workshop rooms. Because 120 < 200 people, EVT-016 is cleanly cancelled."
+            )
+        else:
+            update_title = "Demo Case (Branch A: 220-Seat Available → Use 220-Seat Room)"
+            update_desc = (
+                "Budget dropped 30% from ₹5,00,000 to ₹3,50,000 and VEN-08 (250 seats, hosting 200-person workshop EVT-016) closed. "
+                "Available workshop replacements seat 120 (VEN-10, rejected) and 220 (VEN-09, selected at original slot)."
+            )
+
         db.add(Incident(
             festival_id=festival_id,
             code=f"DEMO-{uuid.uuid4().hex[:4].upper()}",
@@ -619,7 +662,7 @@ def apply_pipeline_update(
             severity="critical",
             status="resolved",
             venue_id=v8.id if v8 else None,
-            parameters_json=json.dumps({"target_budget_inr": target_budget, "closed_room": "VEN-08"}),
+            parameters_json=json.dumps({"target_budget_inr": target_budget, "closed_room": "VEN-08", "branch": branch}),
         ))
 
     elif update_type == "volunteer_absence":
@@ -660,7 +703,7 @@ def apply_pipeline_update(
         priority_reward_unit=40_000,
         attendee_reward_unit=30,
         venue_move_penalty=6_500,
-        time_move_penalty=4_500,
+        time_move_penalty=12_500,
         slot_shift_penalty=450,
         vol_reassign_penalty=250,
         spend_penalty_per_inr=1,
@@ -707,6 +750,7 @@ def apply_pipeline_update(
 
     step_payload = {
         "version": ver_row.version_number,
+        "update_spec": {"update_type": update_type, "parameters": params},
         "update_applied": {
             "step": ver_row.version_number - 1,
             "type": update_type,
@@ -767,17 +811,39 @@ def run_ordered_updates_sequence(db: Session, festival_id: int = 1) -> Dict[str,
     }
 
 
-def run_demo_case(db: Session, festival_id: int = 1) -> Dict[str, Any]:
+def ensure_replay_continuity(
+    db: Session,
+    prior_updates: Optional[List[Dict[str, Any]]],
+    festival_id: int = 1,
+) -> None:
+    """
+    Serverless multi-instance resilience: if a request hits a fresh cold container (DB at v1)
+    while the client session already applied N updates, deterministically replay the missing updates first.
+    """
+    if not prior_updates:
+        return
+    curr = build_planner_state(db, festival_id)
+    existing_cnt = len(curr.get("applied_update_specs", []))
+    if existing_cnt < len(prior_updates):
+        if existing_cnt == 0:
+            for spec in prior_updates:
+                ut = spec.get("update_type")
+                if ut:
+                    apply_pipeline_update(db, ut, spec.get("parameters") or {}, festival_id=festival_id)
+
+
+def run_demo_case(db: Session, branch: str = "room_220", festival_id: int = 1) -> Dict[str, Any]:
     reset_festival_to_baseline(db)
     demo_step = apply_pipeline_update(
         db,
         "demo_case",
-        {"target_budget_inr": 350000},
+        {"target_budget_inr": 350000, "branch": branch},
         festival_id=festival_id,
     )
     final_state = build_planner_state(db, festival_id)
     return {
-        "sequence": "demo_case",
+        "sequence": f"demo_case_{branch}",
+        "branch": branch,
         "demo_step": demo_step,
         "final_state": final_state,
     }

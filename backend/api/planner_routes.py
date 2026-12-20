@@ -1,23 +1,25 @@
 """
 Focused Festival Planner & Sequential Disruption Pipeline API.
-Exposes the Starting Plan, Ordered Sequential Updates, Exact Demo Case (120 vs 220 seats & INR 3.5L),
+Exposes the Starting Plan, Ordered Sequential Updates, All 3 Branches of the Exact Demo Case
+(120 vs 220 seats & INR 3.5L), Custom JSON Dataset Import/Export, Multi-Update Trace Export,
 Event Input Management (respecting Completed Event immutability), and the 100-Point Case Score.
 """
 from __future__ import annotations
 
 import json
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from database.seed import reset_festival_to_baseline
 from database.session import get_db
 from models.entities import Event, EventDependency, ResourceReservation, VolunteerShift
-from services.evaluation_service import compute_case_score
+from services.import_service import export_input_dataset, import_custom_dataset
 from services.pipeline_service import (
     apply_pipeline_update,
     build_planner_state,
+    ensure_replay_continuity,
     run_demo_case,
     run_ordered_updates_sequence,
 )
@@ -30,6 +32,11 @@ class PipelineUpdateRequest(BaseModel):
         pattern="^(speaker_cancellation|venue_closures|sponsor_withdrawal|budget_drop|demo_case|volunteer_absence|reoptimize)$"
     )
     parameters: Dict[str, Any] = Field(default_factory=dict)
+    prior_updates: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class DemoCaseRequest(BaseModel):
+    branch: str = Field(default="room_220", pattern="^(room_220|shift_slot|cancel)$")
 
 
 class PlannerEventCreateRequest(BaseModel):
@@ -66,6 +73,45 @@ def get_case_score(festival_id: int = 1, db: Session = Depends(get_db)):
     return state["case_score"]
 
 
+@router.get("/input-dataset")
+def get_input_dataset(festival_id: int = 1, db: Session = Depends(get_db)):
+    return export_input_dataset(db, festival_id=festival_id)
+
+
+@router.post("/import")
+def import_festival_dataset(payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db)):
+    try:
+        return import_custom_dataset(db, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Dataset import failed: {exc}") from exc
+
+
+@router.get("/export-all-updates")
+def export_all_updates_bundle(festival_id: int = 1, db: Session = Depends(get_db)):
+    state = build_planner_state(db, festival_id=festival_id)
+    steps = state.get("pipeline_steps", [])
+    return {
+        "festival": state.get("festival"),
+        "total_versions": len(steps),
+        "updates_trace": [
+            {
+                "version": st.get("version"),
+                "label": st.get("label"),
+                "update_applied": st.get("update_applied"),
+                "solver": st.get("solver"),
+                "financials": st.get("financials"),
+                "unassigned_volunteers": (st.get("workforce_summary") or {}).get("unassigned_volunteers", []),
+                "revised_schedule": st.get("schedule", []),
+                "change_log": st.get("change_log", []),
+                "case_score": st.get("case_score"),
+            }
+            for st in steps
+        ],
+    }
+
+
 @router.post("/reset")
 def reset_starting_plan(db: Session = Depends(get_db)):
     reset_festival_to_baseline(db)
@@ -74,6 +120,8 @@ def reset_starting_plan(db: Session = Depends(get_db)):
 
 @router.post("/updates/apply")
 def apply_single_update(payload: PipelineUpdateRequest, festival_id: int = 1, db: Session = Depends(get_db)):
+    if payload.prior_updates:
+        ensure_replay_continuity(db, payload.prior_updates, festival_id=festival_id)
     step_out = apply_pipeline_update(
         db=db,
         update_type=payload.update_type,
@@ -92,8 +140,14 @@ def execute_ordered_sequence(festival_id: int = 1, db: Session = Depends(get_db)
 
 
 @router.post("/demo-case")
-def execute_demo_case(festival_id: int = 1, db: Session = Depends(get_db)):
-    return run_demo_case(db=db, festival_id=festival_id)
+def execute_demo_case(
+    branch: str = Query(default="room_220", pattern="^(room_220|shift_slot|cancel)$"),
+    payload: Optional[DemoCaseRequest] = Body(default=None),
+    festival_id: int = 1,
+    db: Session = Depends(get_db),
+):
+    effective_branch = payload.branch if payload is not None else branch
+    return run_demo_case(db=db, branch=effective_branch, festival_id=festival_id)
 
 
 @router.post("/events", status_code=status.HTTP_201_CREATED)
