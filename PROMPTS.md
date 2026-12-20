@@ -1,6 +1,209 @@
-# FESTIVALOS AI — COMPLETE DEVELOPMENT PROMPT REGISTRY
+# FESTIVALOS AI — AI Usage, Human Contributions & Complete Development Prompt Registry
 
-This file maintains the complete, chronological, verbatim history of **all 28 project-owner prompts**, feature specifications, operational commands, UI/UX refinements, and scope updates used across the entire lifecycle of **FESTIVALOS AI**.
+**Project:** FESTIVALOS AI — Dynamic College Festival Planner & Sequential Disruption Engine  
+**Live Deployment:** https://festivalos-ai.vercel.app  
+**Repository:** https://github.com/vishal6387447174-oss/festivalos-ai  
+**Primary AI Development Assistant:** ChatGPT (OpenAI)
+
+This document serves as the authoritative, hackathon-ready AI usage and development transparency record for **FESTIVALOS AI**. It preserves the complete, chronological, verbatim history of all project-owner prompts (`P-001` through `P-017`) while transparently distinguishing ChatGPT's assistance, human developer responsibilities, actual implemented features, superseded explorations, and verified test results.
+
+---
+
+## Table of Contents
+
+1. [AI Tools Used in Development](#ai-tools-used-in-development)
+2. [Human Contributions and Developer Responsibilities](#human-contributions-and-developer-responsibilities)
+3. [ChatGPT Contributions to FESTIVALOS AI](#chatgpt-contributions-to-festivalos-ai)
+4. [Standard Format for Future Prompt Entries](#standard-format-for-future-prompt-entries)
+5. [Rules](#rules)
+6. [PROMPT HISTORY](#prompt-history)
+7. [IMPLEMENTATION PROGRESS LOG](#implementation-progress-log)
+8. [IMPLEMENTATION STATUS SUMMARY](#implementation-status-summary)
+9. [AI Usage Transparency Declaration](#ai-usage-transparency-declaration)
+
+---
+
+# AI Tools Used in Development
+
+| AI Tool | Organization | Role |
+|---|---|---|
+| ChatGPT | OpenAI | Primary AI development assistant |
+
+### ChatGPT Usage Areas
+
+Based on available repository history, specification artifacts, and prompt records, ChatGPT assisted across the following development activities:
+
+- **Project ideation and problem identification**: Exploring the college festival operations domain (5,000 attendees, 50 volunteers, 10 venues, 30 events, ₹5,00,000 remaining budget) and framing sequential disruption recovery (`P-001`, `P-002`, `P-004`, `P-009`).
+- **Project planning and feature selection**: Structuring multi-stage product specifications, prioritizing deterministic optimization and the 100-point hackathon evaluation rubric, and later pruning non-core modules to match exact case requirements (`P-001`, `P-009`, `P-011`, `P-013`).
+- **Technical architecture and system design**: Designing the modular Next.js 14 frontend, FastAPI backend, SQLAlchemy relational persistence layer, Google OR-Tools CP-SAT engine, and unified Vercel Services deployment (`P-001`, `P-004`, `P-007`, `P-009`).
+- **Frontend architecture and UI/UX design**: Designing the 4 focused views (`/`, `/timetable`, `/campus-3d`, `/scorecard`), high-contrast Daylight Sky-Pearl (`#E9EEF8`) visual hierarchy, Royal Indigo jewel hero banners, interactive room-decision spotlight, and modal workflows (`P-009`, `P-010`, `P-013`, `P-015`).
+- **Backend development and API design**: Structuring REST endpoints (`/api/planner/*`, `/api/digital-twin/state`, `/api/health`), custom JSON dataset import/export, serverless multi-instance replay continuity, and immutable completed-event enforcement (`P-001`, `P-008`, `P-009`, `P-013`, `P-015`).
+- **AI agent architecture**: Exploring a 13-agent multi-agent orchestration concept in early iterations (`P-001`, `P-004`, `P-006`), which was subsequently superseded and pruned in `P-009` so that deterministic Google OR-Tools CP-SAT remains the sole authoritative planner.
+- **3D Digital Twin development**: Designing the Three.js / React Three Fiber / Drei 10-venue campus visualization with closed-venue beacons, parabolic event relocation arcs, and a synchronized 2D SVG fallback (`P-003`, `P-005`, `P-006`, `P-009`).
+- **Optimization engine and OR-Tools integration**: Formulating CP-SAT hard constraints (venue capacity, non-overlapping room/volunteer/equipment schedules, setup/teardown buffers, dependencies, budget ceilings, and completed-event immutability) and honest solver status reporting (`P-001`, `P-002`, `P-009`, `P-013`).
+- **Crisis management and recovery workflows**: Modeling ordered disruptions (`Speaker Cancels → Two Venues Close → Sponsor Withdraws`), the exact Demo Case (`-30%` budget to ₹3.5L + 200-seat workshop `120` vs `220` seat replacements across all 3 decision branches), and structured change logs (`P-002`, `P-009`, `P-013`).
+- **Debugging and troubleshooting**: Diagnosing JWT session expiration (`P-004.4`), Windows command-line/encoding edge cases, unused database/package bloat (`P-011`), and 2-vCPU Vercel serverless CP-SAT convergence tuning (`P-013`).
+- **Testing strategies**: Designing automated Pytest suites covering hard-constraint violations, 0-credit infeasible assignment penalties, all 3 Demo Case branches, custom JSON import/export, serverless replay continuity, and prompt-registry secret scanning (`P-001`, `P-009`, `P-013`).
+- **Code optimization and performance improvements**: Removing 27 unrequested pages, 16 unused tables, and 9 unused dependencies (`P-011`), dynamically lazy-loading Recharts to reduce `/scorecard` First Load JS from `196 kB` to `97.1 kB`, and tuning CP-SAT worker count for serverless execution (`P-013`).
+- **Technical documentation**: Structuring `README.md` and upgrading `PROMPTS.md` for judge transparency (`P-012`, `P-016`, `P-017`).
+
+### Individual Prompt Attribution
+
+- **Attributed to ChatGPT (Primary Project AI Assistant)**: Architectural specifications, prompt-refinement workflows, and technical documentation prompts are associated with ChatGPT where supported by project context.
+- **Historical Entries Without Independent ChatGPT Log Verification (`P-001` through `P-016`)**: Because the repository stores verbatim owner prompts and git commits rather than external ChatGPT session transcripts, individual historical entries `P-001` through `P-016` are transparently marked under the following attribution notice:
+  > `AI Tool: ChatGPT (Primary project AI assistant; historical attribution not independently verified)`
+
+---
+
+# Human Contributions and Developer Responsibilities
+
+While ChatGPT served as the primary AI development assistant, the human developer directed the project, controlled scope, reviewed outputs, tested live deployments, and governed all final technical decisions.
+
+### A. Project Ownership
+- Defined the original FESTIVALOS AI concept and pivoted the scope in `P-009` to align strictly with the 100-point college festival planner problem statement (5,000 attendees, 50 volunteers, 10 venues, 30 events, ₹5,00,000 remaining budget, ordered updates, and the 120-vs-220 seat Demo Case).
+- Directed critical product-quality turns: removing decorative/demo scaffolding (`P-008`), pruning all unused modules/files/dependencies (`P-011`), demanding a high-contrast visual redesign after inspecting live screenshots (`P-010`), adding prominent event-creation controls (`P-015`), and standardizing `PROMPTS.md` (`P-012`, `P-014`, `P-016`, `P-017`).
+- *Requires developer confirmation*: Exact offline ideation notes, team role splits, or external hackathon pitch-deck authoring outside this repository.
+
+### B. Technical Decision-Making
+- Reviewed AI-generated architecture proposals and chose to enforce **Google OR-Tools CP-SAT** as the authoritative deterministic optimizer rather than allowing LLM-generated schedules (`P-002`, `P-009`).
+- Approved the phased refactoring plan (`P-009.2`) that removed 27 extra pages and the `ai-engine/` folder in favor of 4 focused, high-reliability operational views (`/`, `/timetable`, `/campus-3d`, `/scorecard`).
+- Selected Vercel Services (Next.js + FastAPI unified deployment) and GitHub (`vishal6387447174-oss/festivalos-ai`) as the production hosting and version-control workflow (`P-007`, `P-007.2`).
+- Approved all 5 hackathon-readiness enhancements (`P-012.1`, `P-013`), including custom JSON import/export, 3-branch Demo Case testing, serverless replay continuity, and Recharts bundle splitting.
+
+### C. Implementation and Integration
+- Managed the local Windows workspace, Python virtual environment, GitHub repository authorization, and Vercel account/project linking (`P-007`, `P-007.1`, `P-007.2`).
+- Directed end-to-end integration between frontend Next.js views, FastAPI planner endpoints, SQLAlchemy models, and the OR-Tools CP-SAT solver (`P-004.1`, `P-009`, `P-013`, `P-015`).
+- *Requires developer confirmation*: Any manual line-by-line code edits made directly in the local IDE outside recorded prompt-driven commits.
+
+### D. Testing and Validation
+- Ran and visually inspected the live deployed application (`https://festivalos-ai.vercel.app`), capturing browser screenshots to identify visual contrast issues (`P-010`) and runtime session expiration issues (`P-004.4`).
+- Directed autonomous end-to-end testing, browser verification, and gap audits against the 100-point scoring rubric (`P-003.1`, `P-004.1`, `P-004.3`, `P-012.1`).
+- *Requires developer confirmation*: Manual exploratory QA sessions performed locally or on mobile devices not logged in git history.
+
+### E. Final Responsibility
+ChatGPT served strictly as an AI development assistant. The human developer retains full responsibility for project direction, architectural and scope decisions, code and output review, system integration, repository governance, production deployment, and final validation of all claims and results.
+
+---
+
+# ChatGPT Contributions to FESTIVALOS AI
+
+The table and phase summaries below map ChatGPT's assistance across all 10 development phases against actual repository state, explicitly distinguishing **Implemented & Verified**, **Superseded / Pruned**, and **Proposed** items.
+
+### 1. Project Ideation and Planning
+- **Objective**: Define a real-world college festival operations problem and align the product roadmap with measurable 100-point hackathon evaluation criteria.
+- **ChatGPT's Contribution**: Assisted in structuring the initial comprehensive platform specification, identifying core differentiators (real CP-SAT optimization, 3D visual twin, sequential crisis recovery), and later distilling the scope to the exact 100-point problem statement.
+- **Relevant Original Prompt IDs**: `P-001`, `P-002`, `P-004`, `P-009`, `P-009.1`, `P-009.2`, `P-012.1`.
+- **Resulting Technical Recommendation / Solution**: A focused 5,000-attendee / 50-volunteer / 10-venue / 30-event / ₹5,00,000 planner centered on ordered updates, 120-vs-220-seat room evaluation, and a deterministic `30+20+20+20+10 = 100` rubric.
+- **Actual Implementation Status**: **Implemented & Active** (extra non-core enterprise modules from `P-001`/`P-004` were intentionally **Superseded & Pruned** in `P-009`/`P-011`).
+- **Verification Status**: **Verified** — Rubric breakdown and baseline scale validated in `tests/test_festival_planner_case.py` (`12/12` Pytest suites passing).
+
+### 2. System Architecture
+- **Objective**: Design a clean, modular full-stack architecture separating optimization, API persistence, and interactive visualization, deployable under a single production URL.
+- **ChatGPT's Contribution**: Assisted in designing the 3-tier layout (`optimization-engine/`, `backend/`, `frontend/`), SQLAlchemy relational schema, and unified Vercel Services (`vercel.json` + `vercel_app.py`) routing.
+- **Relevant Original Prompt IDs**: `P-001`, `P-004`, `P-007`, `P-009`, `P-011`, `P-013`.
+- **Resulting Technical Recommendation / Solution**: Next.js 14 frontend + FastAPI backend + Google OR-Tools CP-SAT + SQLAlchemy (PostgreSQL-compatible with `/tmp/festivalos.db` serverless fallback and `prior_updates` replay continuity).
+- **Actual Implementation Status**: **Implemented & Active** (`16` unused tables and `6` unused Python packages pruned in `P-011`).
+- **Verification Status**: **Verified** — Live production deployment `https://festivalos-ai.vercel.app` returns `HTTP 200` on `/`, `/scorecard`, `/api/health`, and `/api/planner/*`.
+
+### 3. Frontend and UI/UX
+- **Objective**: Deliver an enterprise-grade, readable, high-contrast interface with clear visual hierarchy and zero visual clutter.
+- **ChatGPT's Contribution**: Assisted in designing the 4-view application shell (`Pipeline Studio`, `Timetable & Staffing`, `3D Campus Graphic`, `100-Pt Case Score`), the Daylight Sky-Pearl (`#E9EEF8`) redesign with selectable background tones, Royal Indigo hero banners, `AddEventModal`, and `DatasetImportModal`.
+- **Relevant Original Prompt IDs**: `P-004`, `P-009`, `P-010`, `P-013`, `P-015`.
+- **Resulting Technical Recommendation / Solution**: High-contrast layered surfaces (`.hero-jewel`, `.surface-panel`, `.surface-card`, `.surface-well`), color-striped KPI cards, `Changed (N)` schedule filter, and prominent `+ Add Event` / `Import JSON` workflows.
+- **Actual Implementation Status**: **Implemented & Active** (27 extraneous sidebar pages from `P-001`/`P-004` were **Superseded & Pruned** in `P-009`).
+- **Verification Status**: **Verified** — `next build` compiles cleanly with 0 TypeScript/lint errors across all 4 routes; visual hierarchy verified via headless browser screenshots (`view1`–`view4`).
+
+### 4. Backend Development
+- **Objective**: Provide validated, transactional REST endpoints backed by a relational database with immutable completed-event protection.
+- **ChatGPT's Contribution**: Assisted in structuring `backend/api/planner_routes.py`, `backend/services/pipeline_service.py`, `backend/services/evaluation_service.py`, `backend/services/import_service.py`, and `backend/database/seed.py`.
+- **Relevant Original Prompt IDs**: `P-001`, `P-004`, `P-008`, `P-009`, `P-013`, `P-015`.
+- **Resulting Technical Recommendation / Solution**: Versioned schedule snapshots (`v1 → vN`), `HTTP 409` rejection on mutating/deleting `Completed` events, custom JSON dataset importer/exporter, and multi-update bundle export (`GET /api/planner/export-all-updates`).
+- **Actual Implementation Status**: **Implemented & Active** (legacy JWT auth/RBAC middleware from `P-001`/`P-004` was **Superseded & Pruned** in `P-009`/`P-011` per scope simplification).
+- **Verification Status**: **Verified** — All API endpoints verified via `FastAPI TestClient` (`12/12` Pytest tests) and live Vercel production requests.
+
+### 5. AI Agent Development
+- **Objective**: Explore multi-agent operational analysis and natural-language copilot workflows while preserving hard-constraint safety.
+- **ChatGPT's Contribution**: Assisted in designing an early 13-agent orchestrator (`ai-engine/`) with deterministic rule-based fallbacks and safety guardrails prohibiting agents from bypassing CP-SAT.
+- **Relevant Original Prompt IDs**: `P-001`, `P-002`, `P-004`, `P-006`, `P-009`.
+- **Resulting Technical Recommendation / Solution**: Early prototype implemented in `P-001`–`P-006`; subsequently evaluated against the exact 100-point case rubric in `P-009` and replaced by deterministic CP-SAT explanations and structured change logs to avoid non-deterministic LLM overhead.
+- **Actual Implementation Status**: **Superseded / Pruned (`P-009`)** — `ai-engine/` was intentionally removed per `P-009` ("jitna diya hai utna hi add kro and jitna bhi extra is project mein hai sab hta do"). Deterministic CP-SAT explanations remain **Implemented & Active**.
+- **Verification Status**: **Verified (Current Scope)** — Deterministic change-log reasons and `10/10` consistency invariants pass automated tests.
+
+### 6. 3D Digital Twin
+- **Objective**: Provide a realistic, backend-synchronized 3D spatial visualization of the 10-venue festival campus with crisis highlights and event relocation graphics.
+- **ChatGPT's Contribution**: Assisted in building `CampusTwin3D.tsx` and `FallbackMap2D.tsx` using Three.js, React Three Fiber, and Drei, plus architectural campus structures, closed-venue beacons, and 3D parabolic relocation arcs.
+- **Relevant Original Prompt IDs**: `P-003`, `P-005`, `P-006`, `P-009`, `P-010`, `P-011`.
+- **Resulting Technical Recommendation / Solution**: Interactive `/campus-3d` view backed directly by `/api/digital-twin/state` (never inventing independent 3D relocations), with automatic 2D SVG fallback and day/night lighting.
+- **Actual Implementation Status**: **Implemented & Active** (heavy standalone `digital-twin-3d/` Blender/GLB staging scripts were **Superseded & Pruned** in `P-011` to keep the deployment lean).
+- **Verification Status**: **Verified** — `/api/digital-twin/state` returns all 10 synced venues; `/campus-3d` compiles cleanly (`97 kB` First Load JS) and renders in browser verification.
+
+### 7. Optimization Engine
+- **Objective**: Use genuine constraint programming (Google OR-Tools CP-SAT) as the authoritative scheduling and resource-allocation core.
+- **ChatGPT's Contribution**: Assisted in formulating `optimization-engine/constraints/constraint_builder.py`, `optimization-engine/scheduler/cpsat_scheduler.py`, and `optimization-engine/validation/schedule_validator.py`.
+- **Relevant Original Prompt IDs**: `P-001`, `P-002`, `P-004`, `P-009`, `P-013`.
+- **Resulting Technical Recommendation / Solution**: Enforces all hard constraints (venue capacity, non-overlapping room/volunteer/equipment intervals, setup/teardown buffers, event dependencies, budget ceiling, accessibility/workshop-bench requirements, and `Completed` event lock `HC-12`), honestly reporting `OPTIMAL`, `FEASIBLE`, or `INFEASIBLE` and awarding `0` credit to infeasible assignments.
+- **Actual Implementation Status**: **Implemented & Active**.
+- **Verification Status**: **Verified** — `tests/test_scheduler_constraints.py` and `tests/test_festival_planner_case.py` confirm constraint enforcement, 0-credit penalty on forced illegal room assignment, and serverless convergence.
+
+### 8. Crisis Management and Recovery
+- **Objective**: Process ordered real-world disruptions (`Speaker Cancels → Two Venues Close → Sponsor Withdraws`) and prove all 3 decision branches of the 200-person workshop Demo Case (`120` vs `220` seat replacements under ₹3.5L budget).
+- **ChatGPT's Contribution**: Assisted in building sequential update pipelines, staffing reassignment diff tracking (`from_staffing → to_staffing`), and the 3-branch Demo Case (`room_220`, `shift_slot`, `cancel`).
+- **Relevant Original Prompt IDs**: `P-002`, `P-004`, `P-009`, `P-013`.
+- **Resulting Technical Recommendation / Solution**: Every update returns a revised schedule, `total_spend`, `remaining_funds`, `unassigned_volunteers`, update impact summary, and structured `change_log` with reasons.
+- **Actual Implementation Status**: **Implemented & Active**.
+- **Verification Status**: **Verified** — Live Vercel production verification confirmed `Branch room_220` (`VEN-09`, `94.8/100`), `Branch shift_slot` (`VEN-09` shifted slot, `94.6/100`), and `Branch cancel` (`Cancelled`, 120-seat `VEN-10` rejected, `92.0/100`).
+
+### 9. Debugging and Troubleshooting
+- **Objective**: Resolve runtime bugs, deployment issues, and edge cases without weakening core constraints.
+- **ChatGPT's Contribution**: Assisted in diagnosing JWT token expiration (`P-004.4`), Windows 32KB shell limits and raw-string escapes, `EphemeralCacheAdapter` dead Redis reference (`P-011`), Python local variable `os` shadowing in `cpsat_scheduler.py`, and 2-vCPU Vercel serverless CP-SAT timeout tuning (`P-013`).
+- **Relevant Original Prompt IDs**: `P-004.1`, `P-004.4`, `P-007`, `P-011`, `P-013`.
+- **Resulting Technical Recommendation / Solution**: Adaptive worker count (`max(2, min(4, cpu_count))`), `5.0s` CP-SAT ceiling (exiting early on `OPTIMAL`), and `ensure_replay_continuity` for stateless serverless containers.
+- **Actual Implementation Status**: **Implemented & Active**.
+- **Verification Status**: **Verified** — All regressions covered by automated Pytest suites and live Vercel smoke tests.
+
+### 10. Testing and Optimization
+- **Objective**: Maintain 100% passing automated tests, lean dependencies, and fast frontend load performance (Core Web Vitals).
+- **ChatGPT's Contribution**: Assisted in expanding automated test suites (`tests/test_festival_planner_case.py`, `tests/test_scheduler_constraints.py`, `tests/test_prompt_registry.py`), pruning unused dependencies (`P-011`), and dynamically lazy-loading Recharts (`RubricBarChart.tsx`) via `next/dynamic(..., { ssr: false })`.
+- **Relevant Original Prompt IDs**: `P-003.1`, `P-011`, `P-012.1`, `P-013`.
+- **Resulting Technical Recommendation / Solution**: `12` end-to-end/unit Pytest cases and `-50.5%` First Load JS reduction on `/scorecard` (`196 kB → 97.1 kB`).
+- **Actual Implementation Status**: **Implemented & Active**.
+- **Verification Status**: **Verified** — `12/12` Pytest suites pass (`100%`) and `next build` succeeds cleanly across all 4 production routes.
+
+---
+
+# Standard Format for Future Prompt Entries
+
+Use the following standardized template for all future prompt entries recorded in this repository:
+
+```markdown
+### Prompt ID: [Prompt Identifier]
+
+**AI Tool:** ChatGPT (OpenAI)
+
+**Development Phase:** [Development Phase]
+
+**Objective:**  
+[Purpose of the interaction.]
+
+**Original User Prompt:**  
+[Actual prompt, preserved without modification.]
+
+**ChatGPT Contribution:**  
+[Summary of the AI assistance.]
+
+**Human Contribution:**  
+[Actual developer decisions, modifications, implementation, and review.]
+
+**Implementation Status:**  
+[Proposed / In Progress / Implemented / Tested / Verified]
+
+**Verification Evidence:**  
+[Actual testing results, repository references, or relevant evidence.]
+```
+
+> **Historical Attribution Notice**: For historical entries `P-001` through `P-016` preserved verbatim below, individual session transcripts are not stored in the repository; therefore, each historical entry carries the notice: `AI Tool: ChatGPT (Primary project AI assistant; historical attribution not independently verified)`.
+
+---
 
 ## Rules
 
@@ -3948,6 +4151,31 @@ ok
   - **Automated Verification**: `12/12` Pytest suites passed (`100%`) and `next build` succeeded cleanly across all 4 routes with `0` TypeScript/lint errors.
 
 
+
+### Prompt ID: P-017
+
+**AI Tool:** ChatGPT (OpenAI)
+
+**Development Phase:** Technical Documentation & AI Usage Audit
+
+**Objective:**  
+Upgrade `PROMPTS.md` into comprehensive, hackathon-ready AI usage and development transparency documentation while preserving 100% of historical prompts (`P-001`–`P-016`) verbatim.
+
+**Original User Prompt:**  
+> MASTER TASK: Upgrade PROMPTS.md — AI Usage, Human Contributions & Development Transparency (identify ChatGPT as primary AI development assistant, preserve all existing historical prompts verbatim, document human developer responsibilities, add 10-phase ChatGPT contribution summaries, introduce standardized future prompt entry format, and append the AI Usage Transparency Declaration).
+
+**ChatGPT Contribution:**  
+Structured the Table of Contents, AI Tools Used in Development table, 5-part Human Contributions breakdown, 10-phase ChatGPT Contribution Summaries mapped to actual prompt IDs and verification evidence, standardized future prompt template, and AI Usage Transparency Declaration without altering any historical prompt entry.
+
+**Human Contribution:**  
+Initiated the documentation transparency upgrade, confirmed ChatGPT (OpenAI) as the primary AI development assistant, and retains final review responsibility for all unverified historical developer activities marked for confirmation.
+
+**Implementation Status:**  
+Verified
+
+**Verification Evidence:**  
+Automated diff check confirmed all 31 historical prompt IDs (`P-001`–`P-016`) preserved verbatim; `pytest tests/test_prompt_registry.py -v` passed (`2/2`) with zero leaked secrets.
+
 ---
 
 ## IMPLEMENTATION STATUS SUMMARY
@@ -3972,3 +4200,18 @@ ok
 - **2026-12-20 (`P-007`..`P-008`)**: `18/18` Pytest suites passed; deployed live on Vercel.
 - **2026-12-20 (`P-009`..`P-012`)**: `9/9` focused 100-point Pytest suites passed (`100%`), `next build` passed across all 4 focused views (`/`, `/timetable`, `/campus-3d`, `/scorecard`), and live Vercel endpoints verified (`HTTP 200`).
 - **2026-12-20 (`P-013`)**: `12/12` Pytest suites passed (`100%`, covering all 3 Demo Case branches, custom JSON dataset import/export, serverless `prior_updates` replay continuity, and staffing reassignment change-log consistency); `next build` passed with `/scorecard` First Load JS reduced from `196 kB` to `97.1 kB`.
+
+
+---
+
+## AI Usage Transparency Declaration
+
+FESTIVALOS AI was developed with assistance from ChatGPT (OpenAI), which served as an AI development assistant throughout the project.
+
+ChatGPT assisted with various development activities, including project planning, architectural exploration, technical problem-solving, coding assistance, debugging, optimization, and documentation.
+
+AI-generated suggestions and outputs were reviewed and evaluated during development. The human developer remained responsible for project direction, technical decisions, reviewing and adapting AI-assisted outputs, system integration, and final implementation validation.
+
+The use of AI assistance does not imply that every suggested feature or generated solution was implemented. Implementation and testing claims are based on the actual project state and available verification evidence.
+
+This document maintains a record of significant AI-assisted development interactions and distinguishes AI contributions from human development responsibilities.
