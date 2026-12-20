@@ -408,6 +408,67 @@ Now deploy this complete project on vercel both frontend and backend
 
 ---
 
+### P-008 — Remove Demo Scaffolding & Full Real Operational CRUD Mechanisms
+
+Date: 2026-12-20 (received 14:35 IST)
+Category: Real Operations CRUD (Events, Venues, Volunteers, Equipment, Sponsors, Festival Settings), Real Authentication Modal & Removal of Demo Placeholders
+Status: In Progress
+
+Affected modules:
+backend/schemas/api_schemas.py, backend/api/festival_routes.py, frontend/components/layout/AppShell.tsx, frontend/app/events/page.tsx, frontend/app/venues/page.tsx, frontend/app/volunteers/page.tsx, frontend/app/equipment/page.tsx, frontend/app/sponsors/page.tsx, frontend/app/settings/page.tsx, tests/test_p008_full_crud_operations.py, prompt.md, PROMPTS.md.
+
+<details>
+<summary>Original owner wording (verbatim)</summary>
+
+remove the demo things in this project and add real things and generate mechanism to do everything like adding new event
+
+</details>
+
+---
+
+### P-009 — Focused Ultra-Premium Festival Planner Refactor (Exact 100-Point Specification & Full De-Bloat)
+
+Date: 2026-12-20 (received 15:00 IST, approved 15:06 IST)
+Category: Core Scope Alignment, Sequential Update Pipeline, Exact Demo Case (120 vs 220 Seat Rooms & INR 3.5L Budget), 100-Point Case Scorer, Full Bloat Removal & Ultra-Premium UI/UX + Graphics
+Status: Tested
+
+Supersession note: Per owner instruction ("isme jitna diya hai utna hi add kro and jitna bhi extra is project mein hai sab hta do... ultra premium hona chahiye jitna prompt mein tha utna hi add krna"), all extra modules introduced in P-001..P-008 outside the core 100-point college festival planner specification (e.g., shuttle transport, QR check-in scanner, EOC checklists, predictive maintenance, 13-agent LLM chat, RBAC login/role switcher, offline banners) are marked Superseded and removed in favor of a focused, ultra-premium 4-view platform implementing 100% of the specification below.
+
+Affected modules:
+optimization-engine/, backend/, frontend/, tests/, README.md, prompt.md, PROMPTS.md.
+
+<details>
+<summary>Original owner wording (verbatim)</summary>
+
+Build a planner for a fictional college festival with 5,000 attendees, 50 volunteers, 10 venues, 30 events and INR 5 lakh remaining. Keep the festival running as conditions change.
+
+What to build
+- Read the timetable, venue capacities, volunteer shifts, event priorities, available budget and operating costs. Produce a feasible starting plan.
+- Process updates in order. A speaker cancels, two venues close and a sponsor withdraws. Revise upcoming events while keeping completed ones fixed.
+- Respect venue capacities, minimum staffing, time conflicts and the revised budget. Count an event only if all its requirements are met.
+- Explain which events moved or were cancelled and why. Show total spending, unassigned volunteers and the impact of each update.
+
+Demo case
+- The budget drops by 30% to INR 3.5 lakh. A workshop for 200 loses its room. The available replacements seat 120 and 220 people.
+- Use the 220-seat venue if it is affordable, available and staffed. Otherwise move the event to a feasible slot or cancel it. The smaller room alone cannot serve 200 people.
+
+Required output
+- Return a revised schedule after each update with event IDs, slots, rooms, staffing, status and costs. Include total spend, remaining funds and a change log with reasons.
+
+Case score · 100 points
+- 30 points for completed events
+- 20 for budget efficiency
+- 20 for resource allocation
+- 20 for adapting to disruptions
+- 10 for consistency between the schedule, costs and change log
+- Infeasible assignments earn no completion credit.
+
+Owner approval instruction: thik tb phase vaise process start kro ulta primum hona chahiye jitna prompt mein tha utna hi add krna
+
+</details>
+
+---
+
 ## IMPLEMENTATION PROGRESS LOG
 
 ### P-001 Progress
@@ -470,3 +531,16 @@ Now deploy this complete project on vercel both frontend and backend
   - **Unified Vercel Services Architecture (`vercel.json`, `vercel_app.py`, `requirements.txt`, `.vercelignore`)**: Configured Vercel Services (Beta) deploying both `frontend [Next.js]` and `backend [FastAPI + Google OR-Tools CP-SAT]` under a single unified production URL (`https://festivalos-ai.vercel.app`).
   - **Serverless & Same-Origin Readiness (`backend/config.py`, `backend/database/session.py`, `frontend/services/api.ts`, `useAuth.tsx`, `digital-twin/page.tsx`)**: Added `POSTGRES_URL` / `DATABASE_URL` + writable `/tmp/festivalos.db` cold-start auto-seeding fallback on Vercel, and relative same-origin API/WebSocket URL resolution in production.
   - **Live Production Verification**: Verified `HTTP 200` on `/`, `/judge-mode`, `/digital-twin`, `/api/health` (`database_connected: true`, `solver: "Google OR-Tools CP-SAT"`), and `/api/auth/quick-role` (signed JWT + seeded AURA 2027 dataset).
+
+
+### P-008 Progress
+- **2026-12-20 14:35 IST**: Request recorded as P-008 before implementation began. Status: In Progress.
+
+### P-009 Progress
+- **2026-12-20 15:06 IST**: Plan approved; executing phased refactor (Optimization Engine -> Sequential Pipeline & 100-Pt Scorer -> Ultra-Premium 4-View Frontend & Graphics -> Automated Verification).
+- **2026-12-20 15:29 IST (Implemented & Tested)**:
+  - **Current Tracking Status**: `Tested`
+  - Pruned 27 unrequested frontend pages and unused backend modules (`ai-engine/`, extra routers/services).
+  - Calibrated `seed.py` (`VEN-08` 250 seats hosting 200-person workshop `EVT-016`, `VEN-09` 220 seats, `VEN-10` 120 seats, `SPN-01` ₹1,50,000 -> ₹3,50,000 on withdrawal).
+  - Built `pipeline_service.py`, `evaluation_service.py` (exact `30+20+20+20+10=100` rubric with 0 credit for infeasible assignments), `planner_routes.py`, and the 4-view ultra-premium frontend (`/`, `/timetable`, `/campus-3d`, `/scorecard`).
+  - Verified `9/9` Pytest suites passing (`100%`) and Next.js production build passing.

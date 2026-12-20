@@ -27,7 +27,7 @@ export default function FallbackMap2D({
     <div className="w-full h-full rounded-2xl border border-slate-800 bg-[#071022] p-4 flex flex-col">
       <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
         <span className="font-semibold text-cyan-300">2D Interactive Campus Vector Fallback Map (Live Synced)</span>
-        <span>Click any venue node to inspect occupancy, events & accessibility</span>
+        <span>Click any venue node to inspect room capacity, operating cost & assigned events</span>
       </div>
       <svg viewBox="0 0 800 520" className="w-full flex-1 rounded-xl bg-[#091526] border border-slate-800/80">
         {/* Campus Roads */}
@@ -161,7 +161,7 @@ export default function FallbackMap2D({
         })}
       </svg>
       <div className="mt-2 text-[10px] text-amber-300/90">
-        <strong>SIMULATED DEMO CROWD DATA:</strong> Occupancy overlays combine QR check-ins with synthetic demo modeling (not live physical sensors).
+        <strong>2D ARCHITECTURAL FLOORPLAN:</strong> Live-synced room capacities, closed-room indicators, and event relocation vectors.
       </div>
     </div>
   );

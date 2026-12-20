@@ -12,10 +12,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = PROJECT_ROOT / "backend"
 OPT_ENGINE_DIR = PROJECT_ROOT / "optimization-engine"
-AI_ENGINE_DIR = PROJECT_ROOT / "ai-engine"
 DIGITAL_TWIN_DIR = PROJECT_ROOT / "digital-twin-3d"
 
-for p in (str(PROJECT_ROOT), str(BACKEND_DIR), str(OPT_ENGINE_DIR), str(AI_ENGINE_DIR)):
+for p in (str(PROJECT_ROOT), str(BACKEND_DIR), str(OPT_ENGINE_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 

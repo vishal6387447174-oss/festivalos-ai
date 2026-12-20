@@ -1,6 +1,6 @@
 """
-FESTIVALOS AI — FastAPI Application Entrypoint & Live WebSocket Hub.
-Plan Smarter. Respond Faster. Run Perfect Festivals.
+FESTIVALOS — Focused College Festival Planner & Dynamic Disruption Engine.
+5,000 Attendees · 50 Volunteers · 10 Venues · 30 Events · INR 5,00,000 Remaining
 """
 from __future__ import annotations
 
@@ -12,31 +12,24 @@ import time
 from typing import List
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from fastapi.middleware.cors import CORSMiddleware
 
-import config  # noqa: F401 — initializes sys.path for optimization-engine and ai-engine
+import config  # noqa: F401
 from config import settings
 from database.seed import seed_database_if_empty
 from database.session import SessionLocal
 
-from api.ai_routes import router as ai_router
-from api.analytics_routes import router as analytics_router
-from api.auth_routes import router as auth_router
-from api.crisis_routes import router as crisis_router
-from api.dashboard_routes import router as dashboard_router
 from api.digital_twin_routes import router as digital_twin_router
-from api.festival_routes import router as festival_router
-from api.intelligence_routes import router as intelligence_router
-from api.judge_routes import router as judge_router
 from api.optimization_routes import router as optimization_router
-from api.simulation_routes import router as simulation_router
+from api.planner_routes import router as planner_router
 
 
 class LiveWebSocketManager:
     def __init__(self) -> None:
         self.connections: List[WebSocket] = []
+        self.seq: int = 0
 
     async def connect(self, ws: WebSocket) -> None:
         await ws.accept()
@@ -72,8 +65,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="FESTIVALOS AI API",
-    description="AI-Powered Festival Operations, OR-Tools CP-SAT Optimization, Multi-Crisis Recovery & 3D Digital Twin",
+    title="FESTIVALOS — College Festival Planner API",
+    description="OR-Tools CP-SAT Dynamic Festival Scheduling, Ordered Disruption Updates, 100-Point Case Scorer & 3D Campus Graphic",
     version=settings.app_version,
     lifespan=lifespan,
 )
@@ -86,19 +79,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router)
-app.include_router(dashboard_router)
-app.include_router(festival_router)
+app.include_router(planner_router)
 app.include_router(optimization_router)
-app.include_router(crisis_router)
-app.include_router(simulation_router)
-app.include_router(ai_router)
 app.include_router(digital_twin_router)
-app.include_router(analytics_router)
-app.include_router(intelligence_router)
-app.include_router(judge_router)
-
-
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 logger = logging.getLogger("festivalos.api")
@@ -117,29 +100,14 @@ async def structured_request_logging(request: Request, call_next):
     if (
         request.method in ("POST", "PATCH", "PUT", "DELETE")
         and 200 <= response.status_code < 300
-        and any(request.url.path.startswith(pfx) for pfx in ("/api/crisis", "/api/judge", "/api/events", "/api/festivals", "/api/optimization", "/api/registrations", "/api/ai", "/api/resources", "/api/volunteers"))
+        and request.url.path.startswith(("/api/planner", "/api/optimization"))
         and ws_manager.connections
     ):
-        ws_manager.seq = getattr(ws_manager, "seq", 0) + 1
-        sched_ver = 1
-        try:
-            from models.entities import Festival
-            with SessionLocal() as _db:
-                f = _db.query(Festival).filter(Festival.id == 1).first()
-                if f:
-                    sched_ver = f.current_schedule_version
-        except Exception:
-            pass
-        approval_st = "approved" if "/decide" in request.url.path else ("proposed" if "run-recovery" in request.url.path or "/crisis/trigger" in request.url.path else "live")
+        ws_manager.seq += 1
         await ws_manager.broadcast({
             "seq": ws_manager.seq,
             "event": "state_updated",
-            "entity_id": request.url.path.split("/")[-1],
             "path": request.url.path,
-            "method": request.method,
-            "scenario_id": 1,
-            "schedule_version": sched_ver,
-            "approval_status": approval_st,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
     return response
@@ -157,20 +125,19 @@ def health_check():
     return {
         "status": "operational" if db_ok else "degraded",
         "database_connected": db_ok,
-        "product": "FESTIVALOS AI",
-        "version": settings.app_version,
+        "product": "FESTIVALOS",
         "solver": "Google OR-Tools CP-SAT",
     }
 
 
 @app.websocket("/ws/live")
-async def live_operations_ws(websocket: WebSocket):
+async def live_websocket_endpoint(websocket: WebSocket):
     await ws_manager.connect(websocket)
     try:
-        await websocket.send_text(json.dumps({"event": "connected", "product": "FESTIVALOS AI"}))
+        await websocket.send_text(json.dumps({"seq": ws_manager.seq, "event": "connected"}))
         while True:
-            msg = await websocket.receive_text()
-            if msg == "ping":
-                await websocket.send_text(json.dumps({"event": "pong"}))
+            await websocket.receive_text()
     except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
+    except Exception:
         ws_manager.disconnect(websocket)

@@ -1,1 +1,0 @@
-# FestivalOS AI Optimization Engine

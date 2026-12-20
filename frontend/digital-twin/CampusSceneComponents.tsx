@@ -379,7 +379,7 @@ export function RelocationArc({ movement, proposed = false }: { movement: any; p
               : "bg-violet-950/92 border-violet-400 text-violet-200"
           }`}
         >
-          {proposed ? "[PROPOSED] " : "[APPROVED] "}
+          {proposed ? "[PROPOSED] " : ""}
           {movement.event_code}: {movement.from_venue_code} -&gt; {movement.to_venue_code}
         </div>
       </Html>

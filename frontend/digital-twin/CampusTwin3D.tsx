@@ -317,7 +317,7 @@ function VenueArchitecture({
           {venue.name.split(" ").slice(0, 2).join(" ")}
           <span className="ml-1.5 font-mono">{isClosed ? "[CLOSED]" : `${venue.occupancy_pct}%`}</span>
           {venue.highlighted_by_recovery && (
-            <span className="ml-1 px-1 rounded bg-violet-600 text-[9px] text-white">APPROVED MOVE</span>
+            <span className="ml-1 px-1 rounded bg-violet-600 text-[9px] text-white">RELOCATED</span>
           )}
           {isProposedTarget && (
             <span className="ml-1 px-1 rounded bg-yellow-500 text-[9px] text-slate-950 font-bold">PROPOSED</span>
@@ -448,7 +448,7 @@ export default function CampusTwin3D({
       </div>
 
       <div className="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-lg bg-slate-950/85 border border-amber-500/40 text-[10px] text-amber-200 backdrop-blur-md pointer-events-none max-w-2xl">
-        <strong>SIMULATED DEMO CROWD DATA (5,000-Attendee Scale):</strong> 8-role articulated human characters (Attendees, Cyan Volunteers, Navy Organizers, Dark Security, Slate Tech, Burgundy Hospitality, Indigo Speakers, Red EMS) combine verified QR check-ins with synthetic pathway simulation.
+        <strong>LIVE CP-SAT SPATIAL VIEW:</strong> 10 campus rooms, 30 scheduled events, 50 volunteer shift assignments, and 3D parabolic relocation arcs.
       </div>
     </div>
   );

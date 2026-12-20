@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 SLOTS_PER_DAY = 28          # 08:00 to 22:00 in 30-minute increments (14 hours)
 FESTIVAL_DAYS = 3           # 3-day college festival
@@ -121,8 +121,8 @@ class OptimizationContext:
     power_outage_zones: List[str] = field(default_factory=list)
     internet_outage_zones: List[str] = field(default_factory=list)
     current_clock_slot: int = 0          # events not completed cannot be moved before current_clock_slot
-    relocation_cost: int = 2500          # INR cost when moving a previously scheduled event to a new venue
-    reschedule_cost: int = 1000          # INR cost when shifting a previously scheduled event's start time
+    relocation_cost: int = 0          # INR cost when moving a previously scheduled event to a new venue
+    reschedule_cost: int = 0          # INR cost when shifting a previously scheduled event's start time
     allow_cancellations: bool = True     # False for strict feasibility check; True for crisis recovery
 
 
@@ -155,6 +155,8 @@ class EventAllocationResult:
     original_start_slot: Optional[int] = None
     original_time_label: Optional[str] = None
     change_type: str = "unchanged"  # unchanged | moved_venue | rescheduled | moved_and_rescheduled | cancelled | locked_completed | newly_scheduled
+    requirements_met: bool = False
+    rejected_smaller_rooms: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -329,3 +331,46 @@ def diagnose_infeasibility(ctx: OptimizationContext) -> List[str]:
             "Combined temporal capacity across open venues, non-overlapping volunteer shifts, equipment pools, dependencies, and budget ceiling cannot be simultaneously satisfied."
         )
     return reasons
+
+def evaluate_room_candidates(
+    event: EventSpec,
+    ctx: OptimizationContext,
+    chosen_venue_id: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    """Deterministically evaluate every room for an event, highlighting capacity rejections (e.g. 120 < 200) and chosen fit (220 >= 200)."""
+    req_cap = max(event.expected_attendees, event.required_venue_capacity)
+    req_acc = set(event.accessibility_requirements)
+    out: List[Dict[str, Any]] = []
+    for v in sorted(ctx.venues, key=lambda x: x.capacity):
+        total_est_cost = event.budget_allocation + v.base_cost
+        if v.id == chosen_venue_id:
+            verdict = "SELECTED"
+            reason = f"Selected ({v.capacity} seats >= {req_cap} attendees; room cost INR {v.base_cost:,}, total INR {total_est_cost:,})."
+        elif v.status != "open":
+            verdict = "CLOSED"
+            reason = f"Unavailable — room is {v.status}."
+        elif v.capacity < req_cap:
+            verdict = "REJECTED_CAPACITY"
+            reason = f"Rejected — seats {v.capacity} < {req_cap} required attendees (deficit {req_cap - v.capacity} seats)."
+        elif req_acc and not req_acc.issubset(set(v.accessibility_features)):
+            missing = sorted(req_acc - set(v.accessibility_features))
+            verdict = "REJECTED_ACCESSIBILITY"
+            reason = f"Rejected — missing accessibility: {', '.join(missing)}."
+        elif total_est_cost > ctx.available_budget:
+            verdict = "REJECTED_BUDGET"
+            reason = f"Rejected — cost INR {total_est_cost:,} exceeds remaining budget INR {ctx.available_budget:,}."
+        else:
+            verdict = "ELIGIBLE_ALTERNATIVE"
+            reason = f"Feasible capacity ({v.capacity} >= {req_cap} seats; room cost INR {v.base_cost:,})."
+        out.append({
+            "venue_id": v.id,
+            "venue_code": v.code,
+            "venue_name": v.name,
+            "capacity": v.capacity,
+            "required_capacity": req_cap,
+            "status": v.status,
+            "room_cost_inr": v.base_cost,
+            "verdict": verdict,
+            "reason": reason,
+        })
+    return out

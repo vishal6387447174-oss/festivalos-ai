@@ -264,3 +264,110 @@ def validate_schedule(
     ]
     all_ok = all(c.passed for c in checks)
     return all_ok, checks
+
+def compute_event_feasibility_credits(
+    allocations: List[EventAllocationResult],
+    ctx: OptimizationContext,
+) -> Dict[int, Tuple[bool, List[str]]]:
+    """
+    Strictly evaluates every event individually:
+    'Count an event only if all its requirements are met. Infeasible assignments earn no completion credit.'
+    Returns {event_id: (earned_credit_bool, [failure_reasons])}.
+    """
+    event_map: Dict[int, EventSpec] = {e.id: e for e in ctx.events}
+    venue_map = {v.id: v for v in ctx.venues}
+    vol_map = {w.id: w for w in ctx.volunteers}
+    alloc_map: Dict[int, EventAllocationResult] = {a.event_id: a for a in allocations}
+
+    # Precompute overlaps across rooms and volunteers + total spend
+    scheduled_allocs = [a for a in allocations if a.scheduled]
+    total_upcoming_spend = sum(
+        (a.direct_cost + a.relocation_penalty_cost)
+        for a in scheduled_allocs
+        if event_map[a.event_id].status != "Completed"
+    )
+    budget_exceeded = total_upcoming_spend > ctx.available_budget
+
+    results: Dict[int, Tuple[bool, List[str]]] = {}
+    for e in ctx.events:
+        a = alloc_map.get(e.id)
+        if a is None or not a.scheduled:
+            results[e.id] = (False, ["Event is unscheduled / cancelled."])
+            continue
+
+        errs: List[str] = []
+        setup_s = minutes_to_slots(e.setup_minutes)
+        dur_s = minutes_to_slots(e.duration_minutes)
+        tear_s = minutes_to_slots(e.teardown_minutes)
+
+        if e.status == "Completed":
+            if a.venue_id != e.baseline_venue_id or a.start_slot != e.baseline_start_slot or a.status_after != "Completed":
+                errs.append("Completed event was illegally moved or altered.")
+            results[e.id] = (len(errs) == 0, errs)
+            continue
+
+        if budget_exceeded:
+            errs.append(f"Plan spend INR {total_upcoming_spend:,} exceeds budget INR {ctx.available_budget:,}.")
+        if a.venue_id is None or a.venue_id not in venue_map:
+            errs.append("Invalid or missing room assignment.")
+        else:
+            v = venue_map[a.venue_id]
+            req_cap = max(e.expected_attendees, e.required_venue_capacity)
+            if v.status != "open":
+                errs.append(f"Assigned room {v.code} is {v.status}.")
+            if v.capacity < req_cap:
+                errs.append(f"Room capacity {v.capacity} < required {req_cap} attendees.")
+            missing_acc = set(e.accessibility_requirements) - set(v.accessibility_features)
+            if missing_acc:
+                errs.append(f"Missing accessibility: {sorted(missing_acc)}.")
+
+        if a.start_slot is None or a.end_slot is None or a.occ_start_slot is None or a.occ_end_slot is None:
+            errs.append("Missing time slot bounds.")
+        else:
+            if (a.end_slot - a.start_slot) != dur_s:
+                errs.append("Duration mismatch.")
+            if a.start_slot < max(e.earliest_start_slot, ctx.current_clock_slot):
+                errs.append("Scheduled before operational clock / earliest start.")
+            # Room conflict check against all other scheduled events
+            for other in scheduled_allocs:
+                if other.event_id == e.id:
+                    continue
+                if other.venue_id == a.venue_id and other.occ_start_slot is not None and other.occ_end_slot is not None:
+                    if a.occ_start_slot < other.occ_end_slot and other.occ_start_slot < a.occ_end_slot:
+                        errs.append(f"Room time conflict with {other.event_code}.")
+
+        if not e.speaker_available and e.speaker_strictly_required:
+            errs.append("Required speaker cancelled.")
+
+        if len(a.assigned_volunteer_ids) < e.required_volunteers:
+            errs.append(f"Staffing {len(a.assigned_volunteer_ids)} < minimum {e.required_volunteers}.")
+        if len(set(a.assigned_volunteer_ids)) != len(a.assigned_volunteer_ids):
+            errs.append("Duplicate volunteer assigned.")
+
+        skills_covered = set()
+        for vid in a.assigned_volunteer_ids:
+            vol = vol_map.get(vid)
+            if not vol or not vol.is_available:
+                errs.append(f"Volunteer #{vid} unavailable.")
+                continue
+            skills_covered.update(vol.skills)
+            if a.occ_start_slot is not None and a.occ_end_slot is not None:
+                for other in scheduled_allocs:
+                    if other.event_id == e.id or event_map[other.event_id].status == "Completed":
+                        continue
+                    if vid in other.assigned_volunteer_ids and other.occ_start_slot is not None and other.occ_end_slot is not None:
+                        if a.occ_start_slot < other.occ_end_slot and other.occ_start_slot < a.occ_end_slot:
+                            errs.append(f"Volunteer {vol.code} double-booked with {other.event_code}.")
+
+        for sk in e.required_skills:
+            if sk not in skills_covered:
+                errs.append(f"Missing required volunteer skill '{sk}'.")
+
+        for pre_id, dep_id in ctx.dependencies:
+            if dep_id == e.id:
+                pa = alloc_map.get(pre_id)
+                if not pa or not pa.scheduled or (pa.end_slot is not None and a.start_slot is not None and a.start_slot < pa.end_slot):
+                    errs.append(f"Prerequisite event {event_map[pre_id].code} not completed before start.")
+
+        results[e.id] = (len(errs) == 0, errs)
+    return results

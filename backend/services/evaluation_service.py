@@ -1,121 +1,237 @@
 """
-Internal Hackathon Evaluation Scorecard (P-002 Section 7).
-Computes all 8 judging dimensions strictly from real application records and runtime checks.
+Authoritative 100-Point Case Score Engine.
+Implements the exact rubric:
+  - 30 points: Completed / feasible scheduled events (0 credit for any infeasible assignment)
+  - 20 points: Budget efficiency
+  - 20 points: Resource allocation (capacities, staffing, zero conflicts, volunteer balance)
+  - 20 points: Adapting to disruptions (completed events fixed, displaced events recovered safely)
+  - 10 points: Consistency between schedule, costs, and change log
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List
+import json
+from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from config import PROJECT_ROOT
-from models.entities import (
-    AgentRun, Approval, AuditLog, Event, Incident, OptimizationRun,
-    RecoveryPlan, ScheduleVersion, Venue, Volunteer, VolunteerShift,
-)
+from constraints.constraint_builder import EventAllocationResult, minutes_to_slots, slot_range_label
+from validation.schedule_validator import compute_event_feasibility_credits, validate_schedule
+from models.entities import Event, Incident, Schedule, ScheduleVersion, Venue, Volunteer, VolunteerShift
 from services.finance_service import compute_financial_summary
-from services.health_service import compute_festival_health
-from services.scheduling_service import detect_live_schedule_conflicts
+from services.scheduling_service import build_optimization_context_from_db
 
 
-def _clamp(v: float) -> int:
-    return max(0, min(100, int(round(v))))
-
-
-def compute_evaluation_scorecard(db: Session, festival_id: int = 1) -> Dict[str, Any]:
-    events = db.query(Event).filter(Event.festival_id == festival_id).all()
-    venues = db.query(Venue).filter(Venue.festival_id == festival_id).all()
-    vols = db.query(Volunteer).filter(Volunteer.festival_id == festival_id).all()
-    shifts = db.query(VolunteerShift).filter(VolunteerShift.festival_id == festival_id).all()
-    opt_runs = db.query(OptimizationRun).filter(OptimizationRun.festival_id == festival_id).all()
-    plans = db.query(RecoveryPlan).filter(RecoveryPlan.festival_id == festival_id).all()
-    incidents = db.query(Incident).filter(Incident.festival_id == festival_id).all()
-    approvals = db.query(Approval).filter(Approval.festival_id == festival_id).all()
-    agent_runs = db.query(AgentRun).filter(AgentRun.festival_id == festival_id).all()
-    audits = db.query(AuditLog).count()
-    versions = db.query(ScheduleVersion).count()
-
+def compute_case_score(
+    db: Session,
+    festival_id: int = 1,
+    schedule_rows: Optional[List[Dict[str, Any]]] = None,
+    change_log: Optional[List[Dict[str, Any]]] = None,
+    total_spend_reported: Optional[int] = None,
+    remaining_funds_reported: Optional[int] = None,
+    available_budget_reported: Optional[int] = None,
+    previous_schedule_map: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    ctx = build_optimization_context_from_db(db, festival_id=festival_id, allow_cancellations=True, use_current_clock=False)
+    events_db = db.query(Event).filter(Event.festival_id == festival_id).order_by(Event.id.asc()).all()
+    venues_map = {v.id: v for v in db.query(Venue).filter(Venue.festival_id == festival_id).all()}
+    vols_db = db.query(Volunteer).filter(Volunteer.festival_id == festival_id).all()
+    shifts_db = db.query(VolunteerShift).filter(VolunteerShift.festival_id == festival_id).all()
+    incidents_cnt = db.query(Incident).filter(Incident.festival_id == festival_id).count()
     fin = compute_financial_summary(db, festival_id)
-    conflicts = detect_live_schedule_conflicts(db, festival_id)
-    health = compute_festival_health(db, festival_id)
 
-    # 1. Event completion
-    total_ev = max(1, len(events))
-    preserved = sum(1 for e in events if e.status != "Cancelled")
-    ev_comp = _clamp((preserved / total_ev) * 100.0)
+    shifts_by_ev: Dict[int, List[int]] = {}
+    for sh in shifts_db:
+        shifts_by_ev.setdefault(sh.event_id, []).append(sh.volunteer_id)
 
-    # 2. Budget efficiency
-    rem = max(1, fin["remaining_budget"])
-    within_cap = fin["planned_remaining_spend"] <= fin["remaining_budget"]
-    buffer_ratio = max(0.0, fin["free_unallocated_balance"]) / rem
-    budget_eff = _clamp((82 + min(18.0, buffer_ratio * 60.0)) if within_cap else max(20.0, 60.0 + (fin["free_unallocated_balance"] / rem) * 100.0))
+    # Build current allocation objects from DB to run independent hard-constraint validation
+    allocs: List[EventAllocationResult] = []
+    for e in events_db:
+        dur_s = minutes_to_slots(e.duration_minutes)
+        is_sched = e.status not in ("Cancelled", "Planned", "Draft", "Unscheduled") and e.venue_id is not None and e.start_slot is not None
+        v = venues_map.get(e.venue_id) if e.venue_id else None
+        direct_c = 0 if e.status == "Completed" else ((e.budget_allocation + (v.base_cost if v else 0)) if is_sched else 0)
+        allocs.append(
+            EventAllocationResult(
+                event_id=e.id,
+                event_code=e.code,
+                event_name=e.name,
+                scheduled=is_sched,
+                status_after=e.status,
+                venue_id=e.venue_id if is_sched else None,
+                venue_name=v.name if (is_sched and v) else None,
+                start_slot=e.start_slot if is_sched else None,
+                end_slot=e.end_slot if is_sched else None,
+                occ_start_slot=e.occ_start_slot if is_sched else None,
+                occ_end_slot=e.occ_end_slot if is_sched else None,
+                time_label=slot_range_label(e.start_slot, dur_s) if (is_sched and e.start_slot is not None) else None,
+                assigned_volunteer_ids=shifts_by_ev.get(e.id, []),
+                assigned_equipment={int(k): int(val) for k, val in json.loads(e.required_equipment_json or "{}").items()},
+                direct_cost=direct_c,
+                relocation_penalty_cost=0,
+                moved_venue=bool(e.baseline_venue_id and e.venue_id and e.venue_id != e.baseline_venue_id),
+                moved_time=bool(e.baseline_start_slot is not None and e.start_slot is not None and e.start_slot != e.baseline_start_slot),
+                was_completed_locked=(e.status == "Completed"),
+            )
+        )
 
-    # 3. Resource allocation (conflict-free venues/volunteers/equipment + workload balance)
-    res_hc_pass = all(c["passed"] for c in conflicts["constraint_checks"] if c["constraint_code"] in ("HC-01", "HC-02", "HC-03", "HC-04", "HC-05", "HC-06"))
-    slots_by_vol: Dict[int, int] = {}
-    for sh in shifts:
-        slots_by_vol[sh.volunteer_id] = slots_by_vol.get(sh.volunteer_id, 0) + (sh.end_slot - sh.start_slot)
-    max_load = max(slots_by_vol.values(), default=0)
-    res_alloc = _clamp((95 if res_hc_pass else 55) + (5 if max_load <= 16 else 0))
+    all_valid, checks = validate_schedule(allocs, ctx)
+    credits = compute_event_feasibility_credits(allocs, ctx)
 
-    # 4. Adaptation (recovery capability, multi-strategy plans, solved incidents)
-    valid_plans = [p for p in plans if p.all_constraints_valid]
-    applied_plans = [p for p in plans if p.status == "applied"]
-    recovered_incs = [i for i in incidents if i.status in ("recovered", "resolved")]
-    if incidents:
-        adapt = _clamp(40 + (30 if len(valid_plans) >= 2 else 15 if valid_plans else 0) + 30 * (len(recovered_incs) / len(incidents)))
+    total_events = max(1, len(events_db))
+    valid_credited_events = [e for e in events_db if credits.get(e.id, (False, []))[0]]
+    infeasible_assigned = [
+        e.code for e in events_db
+        if e.status not in ("Cancelled", "Planned", "Draft", "Unscheduled")
+        and not credits.get(e.id, (False, []))[0]
+    ]
+
+    # 1. Completed Events (30 points) — strictly 0 credit for any infeasible assignment
+    total_priority_weight = sum(e.priority for e in events_db) or 1
+    credited_priority_weight = sum(e.priority for e in valid_credited_events)
+    count_ratio = len(valid_credited_events) / float(total_events)
+    prio_ratio = credited_priority_weight / float(total_priority_weight)
+    pts_completed = round(30.0 * (0.65 * count_ratio + 0.35 * prio_ratio), 1)
+
+    # 2. Budget Efficiency (20 points)
+    avail_budget = available_budget_reported if available_budget_reported is not None else fin["remaining_budget"]
+    actual_upcoming_spend = sum(
+        (e.budget_allocation + (venues_map[e.venue_id].base_cost if e.venue_id in venues_map else 0))
+        for e in events_db
+        if e.status not in ("Completed", "Cancelled", "Planned", "Draft", "Unscheduled") and e.venue_id is not None
+    )
+    spend_val = total_spend_reported if total_spend_reported is not None else actual_upcoming_spend
+    rem_val = remaining_funds_reported if remaining_funds_reported is not None else (avail_budget - spend_val)
+
+    if spend_val > avail_budget or avail_budget <= 0:
+        pts_budget = 0.0
     else:
-        adapt = 90 if opt_runs else 70  # Verified ready with real CP-SAT runs; reaches 100 after live recovery
+        # Reward staying within cap (12 pts) + high priority completion per rupee & healthy buffer (8 pts)
+        margin_ratio = max(0.0, (avail_budget - spend_val) / float(avail_budget))
+        value_efficiency = min(1.0, prio_ratio / max(0.35, (spend_val / float(max(1, avail_budget)))))
+        pts_budget = round(min(20.0, 12.0 + 5.5 * value_efficiency + 2.5 * min(1.0, margin_ratio * 4.0)), 1)
 
-    # 5. Consistency (all 12 hard constraints + completed-event immutability + schedule versioning)
-    hc12_pass = all(c["passed"] for c in conflicts["constraint_checks"] if c["constraint_code"] == "HC-12")
-    consistency = _clamp((70 if conflicts["all_constraints_valid"] else max(15, 70 - conflicts["violation_count"] * 12)) + (20 if hc12_pass else 0) + (10 if versions >= 1 else 0))
+    # 3. Resource Allocation (20 points)
+    hc_res_codes = {"HC-01", "HC-02", "HC-03", "HC-04", "HC-05", "HC-06"}
+    res_violations = sum(len(c.violations) for c in checks if c.constraint_code in hc_res_codes)
+    # Room capacity fit among scheduled events
+    fit_ratios: List[float] = []
+    for e in valid_credited_events:
+        if e.venue_id and e.venue_id in venues_map:
+            vcap = max(1, venues_map[e.venue_id].capacity)
+            fit_ratios.append(min(1.0, e.expected_attendees / float(vcap)))
+    avg_room_fit = (sum(fit_ratios) / len(fit_ratios)) if fit_ratios else 0.0
+    assigned_vol_ids = {sh.volunteer_id for sh in shifts_db}
+    avail_vol_cnt = max(1, sum(1 for w in vols_db if w.is_available))
+    vol_util_ratio = len(assigned_vol_ids) / float(avail_vol_cnt)
 
-    # 6. Product judgment (coherent modules, approvals, audit trail, explainability)
-    has_audit = audits > 0
-    has_agents = len(agent_runs) > 0
-    has_docs = (PROJECT_ROOT / "docs" / "SYSTEM_ARCHITECTURE.md").exists()
-    prod_judg = _clamp(60 + (15 if has_audit else 0) + (15 if has_agents else 0) + (10 if has_docs else 0))
+    if res_violations > 0:
+        pts_resources = round(max(0.0, 10.0 - res_violations * 4.0), 1)
+    else:
+        pts_resources = round(min(20.0, 14.0 + 3.5 * min(1.0, avg_room_fit / 0.65) + 2.5 * min(1.0, vol_util_ratio / 0.55)), 1)
 
-    # 7. Prompting skill (traceable truthful prompt.md + PROMPTS.md without secrets)
-    has_prompt_md = (PROJECT_ROOT / "prompt.md").exists()
-    has_prompts_md = (PROJECT_ROOT / "PROMPTS.md").exists()
-    has_p002 = has_prompt_md and ("### P-002" in (PROJECT_ROOT / "prompt.md").read_text(encoding="utf-8"))
-    prompt_skill = _clamp((45 if has_prompt_md else 0) + (40 if has_prompts_md else 0) + (15 if has_p002 else 0))
+    # 4. Adapting to Disruptions (20 points)
+    hc12_ok = all(c.passed for c in checks if c.constraint_code == "HC-12")
+    completed_cnt = sum(1 for e in events_db if e.status == "Completed")
+    if not hc12_ok or completed_cnt < 5:
+        pts_adaptation = 0.0
+    elif incidents_cnt == 0:
+        # Starting plan verified & disruption-ready
+        pts_adaptation = 20.0 if all_valid else 12.0
+    else:
+        # Check displaced events (whose baseline venue is closed) that were successfully relocated to valid rooms
+        closed_vids = {v.id for v in venues_map.values() if v.status != "open"}
+        displaced_upcoming = [e for e in events_db if e.status != "Completed" and e.baseline_venue_id in closed_vids]
+        relocated_ok = [e for e in displaced_upcoming if credits.get(e.id, (False, []))[0] and e.venue_id not in closed_vids]
+        reloc_rate = (len(relocated_ok) / float(len(displaced_upcoming))) if displaced_upcoming else prio_ratio
+        pts_adaptation = round(min(20.0, 11.0 + 5.5 * reloc_rate + 3.5 * prio_ratio), 1)
 
-    # 8. Polish & deployment (Docker, Compose, Render, Vercel, Alembic, GLB asset, README)
-    deploy_checks = [
-        (PROJECT_ROOT / "deployment" / "Dockerfile.backend").exists(),
-        (PROJECT_ROOT / "deployment" / "Dockerfile.frontend").exists(),
-        (PROJECT_ROOT / "deployment" / "docker-compose.yml").exists(),
-        (PROJECT_ROOT / "digital-twin-3d" / "assets" / "festival_stage_rig.glb").exists(),
-        (PROJECT_ROOT / "README.md").exists(),
-        (PROJECT_ROOT / ".env.example").exists(),
-    ]
-    polish = _clamp(40 + int(60 * (sum(deploy_checks) / len(deploy_checks))))
+    # 5. Consistency between Schedule, Costs, and Change Log (10 points)
+    if schedule_rows is not None:
+        sum_schedule_costs = sum(int(r.get("total_cost_inr", 0)) for r in schedule_rows if r.get("status") != "Completed" and r.get("status") != "Cancelled")
+    else:
+        sum_schedule_costs = actual_upcoming_spend
 
-    dimensions: List[Dict[str, Any]] = [
-        {"key": "event_completion", "area": "Event completion", "score": ev_comp,
-         "evidence": f"{preserved}/{len(events)} events preserved (Completed/Scheduled/Delayed); {len(events) - preserved} cancelled."},
-        {"key": "budget_efficiency", "area": "Budget efficiency", "score": budget_eff,
-         "evidence": f"Planned INR {fin['planned_remaining_spend']:,} vs ceiling INR {fin['remaining_budget']:,} (free INR {fin['free_unallocated_balance']:,})."},
-        {"key": "resource_allocation", "area": "Resource allocation", "score": res_alloc,
-         "evidence": f"HC-01..HC-06 valid={res_hc_pass}; peak volunteer shift load {max_load * 0.5:.1f}h <= 12h cap across {len(vols)} volunteers."},
-        {"key": "adaptation", "area": "Adaptation", "score": adapt,
-         "evidence": f"{len(opt_runs)} CP-SAT run(s), {len(valid_plans)} validated recovery plan(s), {len(applied_plans)} applied, {len(recovered_incs)}/{len(incidents)} incident(s) recovered."},
-        {"key": "consistency", "area": "Consistency", "score": consistency,
-         "evidence": f"12/12 hard constraints valid={conflicts['all_constraints_valid']}; HC-12 completed lock={hc12_pass}; {versions} versioned schedule snapshot(s)."},
-        {"key": "product_judgment", "area": "Product judgment", "score": prod_judg,
-         "evidence": f"{audits} audit log entries, {len(approvals)} approval records, {len(agent_runs)} AI agent run records, full technical docs."},
-        {"key": "prompting_skill", "area": "Prompting skill", "score": prompt_skill,
-         "evidence": f"prompt.md={has_prompt_md} (P-002 logged={has_p002}), PROMPTS.md={has_prompts_md}."},
-        {"key": "polish_deployment", "area": "Polish and deployment", "score": polish,
-         "evidence": f"{sum(deploy_checks)}/{len(deploy_checks)} deployment/packaging artifacts verified (Docker, Compose, GLB 3D asset, .env.example, README)."},
-    ]
+    cost_sum_matches = (sum_schedule_costs == spend_val)
+    funds_eq_matches = ((avail_budget - spend_val) == rem_val)
 
-    overall = _clamp(sum(d["score"] for d in dimensions) / len(dimensions))
+    # Verify change log covers every moved/rescheduled/cancelled event vs previous snapshot
+    changelog_matches = True
+    if change_log is not None and previous_schedule_map is not None and schedule_rows is not None:
+        logged_ids = {c.get("event_id") for c in change_log}
+        actual_changed_ids = set()
+        for r in schedule_rows:
+            prev = previous_schedule_map.get(r["event_id"])
+            if prev:
+                if (
+                    prev.get("room_id") != r.get("room_id")
+                    or prev.get("start_slot") != r.get("start_slot")
+                    or prev.get("status") != r.get("status")
+                ):
+                    actual_changed_ids.add(r["event_id"])
+        changelog_matches = actual_changed_ids.issubset(logged_ids)
+
+    pts_consistency = round(
+        (3.5 if cost_sum_matches else 0.0)
+        + (3.5 if funds_eq_matches else 0.0)
+        + (3.0 if (changelog_matches and len(infeasible_assigned) == 0) else 0.0),
+        1,
+    )
+
+    total_score = round(pts_completed + pts_budget + pts_resources + pts_adaptation + pts_consistency, 1)
+
     return {
-        "overall_score": overall,
-        "festival_health_score": health["overall_score"],
-        "methodology": "Computed strictly from live relational records, CP-SAT validation checks, and repository artifact presence.",
-        "dimensions": dimensions,
+        "total_score": total_score,
+        "max_score": 100,
+        "all_constraints_satisfied": all_valid and len(infeasible_assigned) == 0,
+        "infeasible_assignments": infeasible_assigned,
+        "consistency_checks": {
+            "schedule_cost_sum_inr": sum_schedule_costs,
+            "reported_total_spend_inr": spend_val,
+            "schedule_equals_spend": cost_sum_matches,
+            "available_budget_inr": avail_budget,
+            "reported_remaining_funds_inr": rem_val,
+            "budget_minus_spend_equals_remaining": funds_eq_matches,
+            "change_log_matches_schedule_diffs": changelog_matches,
+        },
+        "breakdown": [
+            {
+                "key": "completed_events",
+                "label": "Completed & Feasible Events",
+                "earned": pts_completed,
+                "max": 30,
+                "detail": f"{len(valid_credited_events)}/{total_events} events meet 100% of capacity, staffing, conflict & budget rules ({completed_cnt} completed fixed). Infeasible credit: 0.",
+            },
+            {
+                "key": "budget_efficiency",
+                "label": "Budget Efficiency",
+                "earned": pts_budget,
+                "max": 20,
+                "detail": f"Upcoming spend ₹{spend_val:,} within ₹{avail_budget:,} ceiling (₹{rem_val:,} remaining funds).",
+            },
+            {
+                "key": "resource_allocation",
+                "label": "Resource Allocation",
+                "earned": pts_resources,
+                "max": 20,
+                "detail": f"{res_violations} conflicts; {round(avg_room_fit * 100, 1)}% avg room seat fit; {len(assigned_vol_ids)}/{avail_vol_cnt} active volunteers utilized.",
+            },
+            {
+                "key": "adapting_to_disruptions",
+                "label": "Adapting to Disruptions",
+                "earned": pts_adaptation,
+                "max": 20,
+                "detail": f"Completed events 100% fixed (HC-12={hc12_ok}); {incidents_cnt} disruption update(s) absorbed via CP-SAT.",
+            },
+            {
+                "key": "consistency",
+                "label": "Schedule, Cost & Change Log Consistency",
+                "earned": pts_consistency,
+                "max": 10,
+                "detail": f"∑Row Costs == Spend ({cost_sum_matches}) · Budget - Spend == Remaining ({funds_eq_matches}) · Diffs == Change Log ({changelog_matches}).",
+            },
+        ],
     }
+
+
+# Keep backward-compatible alias so any internal callers resolve cleanly
+def compute_evaluation_scorecard(db: Session, festival_id: int = 1) -> Dict[str, Any]:
+    return compute_case_score(db, festival_id=festival_id)

@@ -1,392 +1,205 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity,
-  AlertTriangle,
   Award,
-  Bell,
   Box,
-  Bus,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
+  CalendarRange,
+  CheckCircle2,
   Cpu,
-  DollarSign,
-  FileBarChart2,
-  FlaskConical,
-  HeartHandshake,
-  History,
-  LayoutDashboard,
-  MapPin,
-  QrCode,
-  Radio,
-  RefreshCw,
-  Search,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
-  Users,
-  WifiOff,
-  Wrench,
-  Accessibility,
-  Brain,
-  GitFork,
-  HeartPulse,
-  Menu,
-  Trophy,
+  RotateCcw,
+  Sparkles,
+  Wallet,
   X,
+  AlertCircle,
 } from "lucide-react";
-import { AppProvider, useApp } from "@/hooks/useAuth";
-import { apiFetch } from "@/services/api";
+import { PlannerProvider, usePlanner } from "@/hooks/usePlanner";
+import { formatINR } from "@/services/api";
 
-const NAV_GROUPS = [
-  {
-    title: "Command & Twin",
-    items: [
-      { href: "/", label: "Executive Dashboard", icon: LayoutDashboard },
-      { href: "/live-ops", label: "Live Operations Center", icon: Radio },
-      { href: "/digital-twin", label: "3D Digital Twin", icon: Box },
-      { href: "/judge-mode", label: "Judge Mode (13-Step)", icon: Award, badge: "DEMO" },
-    ],
-  },
-  {
-    title: "Planning & Events",
-    items: [
-      { href: "/planner", label: "Festival Planner", icon: Calendar },
-      { href: "/events", label: "Event Management", icon: ClipboardCheck },
-    ],
-  },
-  {
-    title: "AI & Crisis Recovery",
-    items: [
-      { href: "/explainable-ai", label: "Explainable AI Center", icon: Brain, badge: "XAI" },
-      { href: "/impact-graph", label: "Crisis Impact Graph", icon: GitFork },
-      { href: "/health-warnings", label: "Health & Early Warnings", icon: HeartPulse },
-      { href: "/ai-center", label: "AI Intelligence Center", icon: Cpu },
-      { href: "/crisis", label: "Crisis Control Room", icon: AlertTriangle },
-      { href: "/simulation", label: "What-If Simulation", icon: FlaskConical },
-    ],
-  },
-  {
-    title: "Operations & Mobility",
-    items: [
-      { href: "/budget", label: "Budget Intelligence", icon: DollarSign },
-      { href: "/volunteers", label: "Volunteer Management", icon: Users },
-      { href: "/venues", label: "Venue Management", icon: MapPin },
-      { href: "/equipment", label: "Equipment Management", icon: Wrench },
-      { href: "/crowd", label: "Crowd Intelligence", icon: Activity },
-      { href: "/transportation", label: "Transportation Mgmt", icon: Bus },
-      { href: "/sponsors", label: "Sponsor Management", icon: HeartHandshake },
-      { href: "/accessibility", label: "Accessibility Mgmt", icon: Accessibility },
-      { href: "/registration", label: "Registration & Check-in", icon: QrCode },
-      { href: "/eoc", label: "Emergency Ops Center", icon: ShieldAlert },
-    ],
-  },
-  {
-    title: "Governance & Audit",
-    items: [
-      { href: "/evaluation", label: "Hackathon Evaluation", icon: Trophy, badge: "SCORE" },
-      { href: "/analytics", label: "Analytics and Reports", icon: FileBarChart2 },
-      { href: "/decisions", label: "Decision History", icon: History },
-      { href: "/audit", label: "Audit Trail", icon: ShieldCheck },
-      { href: "/notifications", label: "Notifications", icon: Bell },
-      { href: "/settings", label: "Settings & Integrations", icon: Settings },
-    ],
-  },
+const NAV_TABS = [
+  { href: "/", label: "Pipeline Studio", sub: "Sequential Updates", icon: Sparkles },
+  { href: "/timetable", label: "Timetable & Staffing", sub: "Gantt & 50 Volunteers", icon: CalendarRange },
+  { href: "/campus-3d", label: "3D Campus Graphic", sub: "10 Rooms & Relocations", icon: Box },
+  { href: "/scorecard", label: "100-Pt Case Score", sub: "Rubric & Change Log", icon: Award },
 ];
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const {
-    user,
-    scheduleVersion,
-    isOfflineFallback,
-    lastSyncedAt,
-    offlineBundle,
-    unreadNotifications,
-    changeRole,
-    triggerSafeOfflineSync,
-  } = useApp();
+  const { state, busy, resetPlan, toast, clearToast } = usePlanner();
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [syncMsg, setSyncMsg] = useState<string | null>(null);
-
-  const handleSearch = async (q: string) => {
-    setSearchQuery(q);
-    if (q.trim().length < 2) {
-      setSearchResults([]);
-      return;
-    }
-    try {
-      const res = await apiFetch(`/api/search?q=${encodeURIComponent(q)}`);
-      setSearchResults(res.results || []);
-    } catch {
-      setSearchResults([]);
-    }
-  };
-
-  const handleSafeSync = async () => {
-    try {
-      const msg = await triggerSafeOfflineSync();
-      setSyncMsg(msg);
-      setTimeout(() => setSyncMsg(null), 5000);
-    } catch (e: any) {
-      setSyncMsg(e.message || "Backend offline — serving cached bundle.");
-    }
-  };
+  const fest = state?.festival;
+  const fin = state?.financials;
+  const score = state?.case_score?.total_score ?? 100;
+  const availBudget = fin?.available_budget_inr ?? 500000;
+  const remFunds = fin?.remaining_funds_inr ?? 109000;
+  const budgetTight = availBudget < 500000;
 
   return (
-    <div className="min-h-screen flex bg-[#050914] text-slate-100">
-      {/* Mobile Backdrop */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      {/* Collapsible Enterprise Sidebar */}
-      <aside
-        aria-label="Primary Operations Navigation"
-        className={`${
-          collapsed ? "w-16" : "w-64"
-        } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"} fixed lg:sticky top-0 left-0 z-50 lg:z-20 shrink-0 border-r border-slate-800/80 bg-[#080e1f]/95 backdrop-blur-md flex flex-col transition-all duration-200 h-screen`}
-      >
-        <div className="h-16 px-3 flex items-center justify-between border-b border-slate-800/80">
-          {!collapsed && (
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center font-bold text-sm shadow-lg shadow-blue-500/20">
-                FO
+    <div className="min-h-screen flex flex-col bg-architectural-grid">
+      {/* Executive Top Command Header */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#040918]/85 backdrop-blur-2xl">
+        <div className="max-w-[1520px] mx-auto px-4 sm:px-6">
+          <div className="h-16 flex items-center justify-between gap-4">
+            {/* Brand Identity */}
+            <Link href="/" className="flex items-center gap-3 group shrink-0">
+              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-600 to-violet-600 p-[1px] shadow-lg shadow-cyan-500/20">
+                <div className="w-full h-full rounded-[11px] bg-[#060d21] flex items-center justify-center">
+                  <Cpu className="w-5 h-5 text-cyan-300 group-hover:rotate-12 transition-transform" />
+                </div>
               </div>
               <div>
-                <div className="text-sm font-bold tracking-wide text-white">FESTIVALOS AI</div>
-                <div className="text-[10px] text-cyan-400 font-medium">AUTONOMOUS OPS OS</div>
-              </div>
-            </div>
-          )}
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            title="Toggle Sidebar"
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
-          {NAV_GROUPS.map((grp) => (
-            <div key={grp.title}>
-              {!collapsed && (
-                <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                  {grp.title}
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-extrabold tracking-tight text-white">FESTIVALOS</span>
+                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">
+                    CP-SAT v{fest?.schedule_version ?? 1}
+                  </span>
                 </div>
-              )}
-              <div className="space-y-0.5">
-                {grp.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      title={collapsed ? item.label : undefined}
-                      className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
-                        active
-                          ? "bg-gradient-to-r from-blue-600/25 to-violet-600/15 text-blue-300 border border-blue-500/30"
-                          : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 truncate">
-                        <Icon className={`w-4 h-4 shrink-0 ${active ? "text-cyan-400" : "text-slate-400"}`} />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                      </span>
-                      {!collapsed && item.badge && (
-                        <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-violet-500/20 text-violet-300 border border-violet-500/30">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
+                <div className="text-[11px] text-slate-400 hidden sm:block">
+                  5,000 Attendees · 50 Volunteers · 10 Venues · 30 Events
+                </div>
               </div>
-            </div>
-          ))}
-        </nav>
-
-        {!collapsed && (
-          <div className="p-3 border-t border-slate-800/80 text-[11px] text-slate-400 bg-slate-950/40">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">Solver Engine</span>
-              <span className="text-emerald-400 font-semibold">OR-Tools CP-SAT</span>
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-slate-500">Active Schedule</span>
-              <span className="text-cyan-300 font-mono">v{scheduleVersion}</span>
-            </div>
-          </div>
-        )}
-      </aside>
-
-      {/* Main Command Workspace */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Navigation Bar */}
-        <header className="h-16 px-6 border-b border-slate-800/80 bg-[#080e1f]/90 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between gap-4">
-          {/* Festival Selector & Schedule Version */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Toggle navigation menu"
-              className="lg:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-            >
-              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-            <select
-              aria-label="Festival Selector"
-              className="bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-blue-500"
-              defaultValue="AURA-2027"
-            >
-              <option value="AURA-2027">AURA 2027 (5,000 Attendees • 30 Events)</option>
-            </select>
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-blue-500/10 text-cyan-300 border border-blue-500/25">
-              Schedule v{scheduleVersion}
-            </span>
-          </div>
-
-          {/* Global Search */}
-          <div className="relative flex-1 max-w-md">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Global search events, venues, volunteers, incidents..."
-                className="w-full bg-slate-900/90 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
-              />
-            </div>
-            {searchResults.length > 0 && (
-              <div className="absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-72 overflow-y-auto">
-                {searchResults.map((r, idx) => (
-                  <button
-                    key={`${r.type}-${r.code}-${idx}`}
-                    onClick={() => {
-                      setSearchResults([]);
-                      setSearchQuery("");
-                      router.push(r.route);
-                    }}
-                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-800 border-b border-slate-800/60 last:border-none flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="text-xs font-semibold text-white">
-                        <span className="text-cyan-400 font-mono mr-1.5">{r.code}</span>
-                        {r.title}
-                      </div>
-                      <div className="text-[11px] text-slate-400">{r.subtitle}</div>
-                    </div>
-                    <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                      {r.type}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Right Controls: Offline Sync, Notifications, RBAC Role Profile */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleSafeSync}
-              title={lastSyncedAt ? `Last synced: ${lastSyncedAt}` : "Sync state"}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border ${
-                isOfflineFallback
-                  ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
-                  : "bg-emerald-500/10 border-emerald-500/25 text-emerald-300 hover:bg-emerald-500/20"
-              }`}
-            >
-              {isOfflineFallback ? <WifiOff className="w-3.5 h-3.5" /> : <RefreshCw className="w-3.5 h-3.5" />}
-              <span className="hidden xl:inline">{isOfflineFallback ? "Offline Cache Active" : "Synced"}</span>
-            </button>
-
-            <Link
-              href="/notifications"
-              className="relative p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300"
-              title="Smart Notification Center"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-[18px] rounded-full bg-blue-600 text-[10px] font-bold text-white flex items-center justify-center">
-                  {unreadNotifications}
-                </span>
-              )}
             </Link>
 
-            {/* RBAC Role Persona Selector */}
-            <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
-              <div className="text-right hidden sm:block">
-                <div className="text-[11px] font-semibold text-white leading-tight">
-                  {user?.username || "organizer"}
-                </div>
-                <div className="text-[10px] text-cyan-400 uppercase font-mono leading-tight">
-                  RBAC: {user?.role || "organizer"}
+            {/* 4 Focused Navigation Tabs */}
+            <nav aria-label="Primary Workspace Views" className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-slate-950/80 border border-white/[0.07]">
+              {NAV_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = pathname === tab.href;
+                return (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={`relative px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-2 ${
+                      active ? "text-white" : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="activeNavPill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-500/20 via-blue-600/25 to-violet-600/20 border border-cyan-400/35 shadow-inner"
+                      />
+                    )}
+                    <Icon className={`w-3.5 h-3.5 relative z-10 ${active ? "text-cyan-300" : "text-slate-400"}`} />
+                    <span className="relative z-10">{tab.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Live Budget, Score & Reset Controls */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div
+                className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs tabular-nums ${
+                  budgetTight
+                    ? "bg-amber-500/10 border-amber-400/30 text-amber-200"
+                    : "bg-slate-900/80 border-white/[0.08] text-slate-200"
+                }`}
+              >
+                <Wallet className={`w-3.5 h-3.5 ${budgetTight ? "text-amber-400" : "text-cyan-400"}`} />
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400 leading-none">
+                    Ceiling {formatINR(availBudget)}
+                  </div>
+                  <div className="font-mono font-bold text-xs mt-0.5">
+                    {formatINR(remFunds)} <span className="text-[10px] font-normal text-slate-400">left</span>
+                  </div>
                 </div>
               </div>
-              <select
-                aria-label="Switch Active RBAC Role"
-                value={user?.role || "organizer"}
-                onChange={(e) => changeRole(e.target.value)}
-                className="bg-slate-800 text-xs text-slate-100 rounded px-2 py-1 border border-slate-700 focus:outline-none"
+
+              <Link
+                href="/scorecard"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-400/30 transition-colors tabular-nums"
               >
-                <option value="organizer">Organizer (Approver)</option>
-                <option value="admin">Admin (Full Ops)</option>
-                <option value="finance">Finance Controller</option>
-                <option value="volunteer">Volunteer Operator</option>
-                <option value="judge">Judge (Read-Only)</option>
-              </select>
+                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-emerald-300/80 leading-none">Case Score</div>
+                  <div className="font-mono font-extrabold text-xs text-emerald-300 mt-0.5">{score} / 100</div>
+                </div>
+              </Link>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={resetPlan}
+                title="Reset to Starting Plan v1 (₹5,00,000)"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 border border-white/[0.1] text-xs font-semibold text-slate-200 transition-all"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 text-cyan-400 ${busy ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">Reset v1</span>
+              </button>
             </div>
           </div>
-        </header>
 
-        {/* Offline / Sync Banner if active */}
-        {isOfflineFallback && (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-6 py-2 text-xs text-amber-200 flex items-center justify-between">
-            <span>
-              <strong>STALE DATA WARNING (Offline Resilience Mode):</strong> Backend unreachable. Displaying cached Schedule v
-              {offlineBundle?.schedule_version || 1} & approved emergency procedures from {lastSyncedAt || "local cache"}.
-            </span>
-            <button
-              onClick={handleSafeSync}
-              className="px-2.5 py-1 rounded bg-amber-500/30 hover:bg-amber-500/40 text-white font-semibold"
+          {/* Mobile Sub-Nav */}
+          <div className="flex lg:hidden items-center gap-1.5 pb-2.5 overflow-x-auto">
+            {NAV_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = pathname === tab.href;
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border ${
+                    active
+                      ? "bg-cyan-500/20 border-cyan-400/40 text-cyan-200"
+                      : "bg-slate-900/70 border-white/[0.06] text-slate-400"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {/* Live Solver Toast Banner */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            className="max-w-[1520px] w-full mx-auto px-4 sm:px-6 pt-3"
+          >
+            <div
+              className={`px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between gap-3 backdrop-blur-xl ${
+                toast.type === "ok"
+                  ? "bg-cyan-950/60 border-cyan-400/35 text-cyan-100"
+                  : "bg-rose-950/60 border-rose-400/35 text-rose-100"
+              }`}
             >
-              Attempt Safe Reconnect
-            </button>
-          </div>
+              <span className="flex items-center gap-2 font-medium">
+                {toast.type === "ok" ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                )}
+                {toast.text}
+              </span>
+              <button onClick={clearToast} className="text-slate-400 hover:text-white">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </motion.div>
         )}
-        {syncMsg && (
-          <div className="bg-blue-600/20 border-b border-blue-500/40 px-6 py-2 text-xs text-cyan-200">
-            {syncMsg}
-          </div>
-        )}
+      </AnimatePresence>
 
-        <main className="flex-1 p-6 overflow-x-hidden">{children}</main>
-      </div>
+      {/* Workspace Content */}
+      <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6">{children}</main>
     </div>
   );
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider>
+    <PlannerProvider>
       <ShellInner>{children}</ShellInner>
-    </AppProvider>
+    </PlannerProvider>
   );
 }

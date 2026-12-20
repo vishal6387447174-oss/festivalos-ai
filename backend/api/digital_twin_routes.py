@@ -10,7 +10,6 @@ import json
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from auth.security import require_permission
 from constraints.constraint_builder import minutes_to_slots, slot_range_label
 from database.session import get_db
 from models.entities import (
@@ -66,14 +65,13 @@ def _slot_to_sim_clock(slot: int) -> str:
 def get_digital_twin_state(
     festival_id: int = 1,
     schedule_version: int | None = None,
-    _user: User = Depends(require_permission("read:all")),
     db: Session = Depends(get_db),
 ):
     festival = db.query(Festival).filter(Festival.id == festival_id).first()
     venues = db.query(Venue).filter(Venue.festival_id == festival_id).order_by(Venue.id).all()
     events = db.query(Event).filter(Event.festival_id == festival_id).order_by(Event.start_slot.asc()).all()
     incidents = db.query(Incident).filter(
-        Incident.festival_id == festival_id, Incident.status.in_(["open", "mitigating"])
+        Incident.festival_id == festival_id, Incident.status.in_(["open", "mitigating", "resolved"])
     ).all()
     all_incidents = db.query(Incident).filter(Incident.festival_id == festival_id).order_by(Incident.id.asc()).all()
     routes = db.query(TransportRoute).filter(TransportRoute.festival_id == festival_id).all()

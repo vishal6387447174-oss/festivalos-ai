@@ -23,7 +23,7 @@ from constraints.constraint_builder import (
     minutes_to_slots,
     slot_range_label,
 )
-from validation.schedule_validator import validate_schedule
+from validation.schedule_validator import compute_event_feasibility_credits, validate_schedule
 
 
 @dataclass
@@ -93,7 +93,23 @@ def _annotate_explanations(
             if bv is None:
                 reasons.append(f"assigned to {a.venue_name}")
             elif bv.status != "open":
-                reasons.append(f"original venue {bv.name} is {bv.status}; relocated to {a.venue_name} (capacity and accessibility verified)")
+                req_cap = max(e.expected_attendees, e.required_venue_capacity)
+                smaller_open = [
+                    f"{v.code} ({v.capacity} seats)"
+                    for v in sorted(ctx.venues, key=lambda x: x.capacity)
+                    if v.status == "open" and v.capacity < req_cap
+                ]
+                a.rejected_smaller_rooms = smaller_open
+                chosen_v = venue_map.get(a.venue_id)
+                chosen_cap = chosen_v.capacity if chosen_v else req_cap
+                rej_note = (
+                    f"; smaller open room(s) {', '.join(smaller_open)} rejected (capacity < {req_cap} attendees)"
+                    if smaller_open else ""
+                )
+                reasons.append(
+                    f"original room {bv.code} {bv.name} ({bv.capacity} seats) closed{rej_note}; "
+                    f"relocated to {chosen_v.code if chosen_v else ''} {a.venue_name} ({chosen_cap} seats, affordable & staffed)"
+                )
             elif ctx.severe_weather and bv.is_outdoor and not bv.is_weatherproof:
                 reasons.append(f"original venue {bv.name} is exposed to severe weather; moved indoors to {a.venue_name}")
             elif bv.capacity < max(e.expected_attendees, e.required_venue_capacity):
@@ -647,8 +663,12 @@ def solve_festival_schedule(
         for r in ctx.equipment
     }
 
-    # Run independent deterministic constraint validation
+    # Run independent deterministic constraint validation & per-event requirement credits
     all_valid, checks = validate_schedule(allocations, ctx)
+    credits = compute_event_feasibility_credits(allocations, ctx)
+    for a in allocations:
+        ok, _ = credits.get(a.event_id, (False, []))
+        a.requirements_met = ok
 
     return OptimizationOutput(
         solver_status=solver_status,

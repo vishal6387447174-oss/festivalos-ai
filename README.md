@@ -1,64 +1,60 @@
-# FESTIVALOS AI
+# FESTIVALOS — Dynamic College Festival Planner & Sequential Disruption Engine
 
-**Tagline:** *Plan Smarter. Respond Faster. Run Perfect Festivals.*  
-**Category:** AI-Powered Festival Operations, Autonomous Planning, Google OR-Tools CP-SAT Optimization, Multi-Crisis Recovery & 3D Campus Digital Twin
+**Live Production URL:** https://festivalos-ai.vercel.app
 
----
-
-## Key Capabilities
-
-1. **Genuine Mathematical Optimization (`optimization-engine/`)**:
-   - Powered by **Google OR-Tools CP-SAT**, enforcing all **12 Hard Constraints** (`HC-01`..`HC-12`: venue capacity, venue non-overlap, volunteer non-overlap & 12h rest cap, equipment non-double-booking, minimum staffing, required volunteer skills, event duration, setup/teardown buffers, event dependencies, budget ceiling, accessibility compliance, and **completed-event immutability**).
-   - Generates up to **3 solver-verified crisis recovery alternatives**: **Strategy A (Minimum Disruption)**, **Strategy B (Maximum Event Completion)**, and **Strategy C (Minimum Total Cost)** — never faking optimization results and honestly distinguishing `OPTIMAL` vs `FEASIBLE` vs `INFEASIBLE`.
-2. **13-Agent Multi-Agent AI Ecosystem (`ai-engine/`)**:
-   - Central Orchestrator coordinating Chief Operations, Scheduling, Crisis Response, Financial, Volunteer, Venue, Resource, Crowd, Risk, Transportation, Accessibility, Sponsor, and Communication Agents.
-   - Configurable external LLM provider + 100% deterministic local analytical execution without an API key, with PII redaction, prompt-injection blocking, and strict prohibition against autonomous self-approval.
-3. **Interactive 3D Campus Digital Twin (`digital-twin-3d/` & `frontend/digital-twin/`)**:
-   - Built with **Three.js, React Three Fiber, Drei, and glTF 2.0 `.glb` PBR stage assets** + **2D Interactive Campus Fallback Map**, synchronized live with the relational database (`Schedule v1 -> v2`), day/dusk/night lighting, rain/storm particles, crowd heatmaps, pulsing incident beacons, shuttle loops, and wheelchair-accessible routes.
-4. **27 Enterprise Modules + 13-Step Advanced Judge Mode**:
-   - Complete synthetic baseline festival **AURA 2027** (**5,000 attendees, 50 volunteers, 10 venues, 30 events, ₹5,00,000 remaining budget**), What-If Simulation Lab, Digital Rehearsal, Offline Resilience safe reconnect sync, QR Gate Check-in, CSV/PDF reports, RBAC across 5 roles, and complete immutable audit trail.
+A high-craft, Google OR-Tools CP-SAT constraint-programming planner built for a college festival with **5,000 attendees, 50 volunteers, 10 venues, 30 events, and ₹5,00,000 remaining budget** — keeping the festival running feasibly as real-world disruptions occur in order.
 
 ---
 
-## Quick Start (Local Development)
+## Core Capabilities
 
-### 1. Backend (FastAPI + OR-Tools CP-SAT + SQLAlchemy)
+1. **Feasible Starting Plan (`v1`)**
+   - Reads the 30-event timetable, 10 room capacities & operating costs, 50 volunteer shift skills, event priorities (`P1–P5`), and `₹5,00,000` remaining budget.
+   - Solves and verifies a conflict-free `30/30` starting schedule (`5` completed morning events fixed + `25` upcoming events).
+
+2. **Ordered Sequential Disruption Pipeline (`v1 → v2 → v3 → v4`)**
+   - Processes updates **strictly in order** via Google OR-Tools CP-SAT while keeping **all completed events permanently fixed**:
+     1. **A Speaker Cancels (`EVT-014`)**
+     2. **Two Venues Close (`VEN-04` Theater & `VEN-08` Workshop Hall)**
+     3. **A Sponsor Withdraws (`SPN-01`, `-30%` budget drop to `₹3,50,000`)**
+   - Returns after **every update**: revised schedule (`event_id`, `slot`, `room`, `staffing`, `status`, `costs`), `total_spend`, `remaining_funds`, `unassigned_volunteers`, update impact, and a structured `change_log` with deterministic reasons.
+
+3. **Exact Demo Case (`₹3.5 Lakh` + `200-Person Workshop`: `120` vs `220` Seat Replacements)**
+   - Budget drops by **30% (`₹5,00,000 → ₹3,50,000`)** and the **200-attendee workshop (`EVT-016`)** loses its room (`VEN-08`, 250 seats).
+   - Evaluates available replacement rooms seating **120 (`VEN-10`)** and **220 (`VEN-09`)**: deterministically rejects the 120-seat room (`120 < 200`) and relocates `EVT-016` to the **220-seat room (`VEN-09`)** when affordable, available, and staffed (or shifts/cancels if constrained).
+
+4. **Authoritative 100-Point Case Score (`30 · 20 · 20 · 20 · 10`)**
+   - **30 pts** — Completed & feasible scheduled events (*infeasible assignments earn 0 completion credit*)
+   - **20 pts** — Budget efficiency
+   - **20 pts** — Resource allocation (room capacity fit, zero overlaps, minimum staffing)
+   - **20 pts** — Adapting to disruptions (completed events fixed, displaced events recovered)
+   - **10 pts** — Mathematical consistency (`∑Schedule Costs == Total Spend`, `Budget − Spend == Remaining Funds`, `Schedule Diffs == Change Log`)
+
+5. **4 Focused Ultra-Premium Views & Interactive Graphics**
+   - `/` — **Pipeline Studio** (Ordered updates, Demo Case 120-vs-220 capacity proof graphic, revised schedule, unassigned volunteers & change log)
+   - `/timetable` — **Timetable & Staffing Matrix** (10-Room × 84-Slot visual Gantt grid + 50-volunteer shift load & unassigned filter)
+   - `/campus-3d` — **3D & 2D Campus Relocation Graphic** (Three.js / React Three Fiber 10-venue spatial twin with closed-room beacons & 3D parabolic relocation arcs)
+   - `/scorecard` — **100-Point Case Score & Export** (Radial SVG score gauge, 5-criterion rubric chart, consistency triangle & JSON/CSV export)
+
+---
+
+## Local Setup & Verification
+
+### Backend (FastAPI + Google OR-Tools CP-SAT)
 ```powershell
-uv venv .venv --python 3.12
-uv pip install --python .\.venv\Scripts\python.exe -r backend/requirements.txt
-Set-Location backend
-..\.venv\Scripts\uvicorn.exe main:app --host 0.0.0.0 --port 8000 --reload
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+.\.venv\Scripts\uvicorn vercel_app:app --port 8000
 ```
-- API Health: `http://localhost:8000/api/health`
-- Interactive OpenAPI Docs: `http://localhost:8000/docs`
 
-### 2. Frontend (Next.js 14 + Tailwind + R3F 3D Digital Twin)
+### Frontend (Next.js 14 + Tailwind + Framer Motion + Three.js + Recharts)
 ```powershell
-Set-Location frontend
+cd frontend
 npm install
 npm run dev
 ```
-- Open Command Center: `http://localhost:3000`
-- Launch **13-Step Judge Mode**: `http://localhost:3000/judge-mode`
 
-*(Or run `.\start-festivalos.ps1` on Windows to launch both servers together, or `docker compose -f deployment/docker-compose.yml up --build` for full PostgreSQL + Redis + Backend + Frontend containers!)*
-
----
-
-## Running Automated Tests
+### Automated Tests
 ```powershell
 .\.venv\Scripts\pytest.exe tests -v
 ```
-
-## Documentation
-- [`prompt.md`](./prompt.md) — Chronological Owner Prompt Registry
-- [`PROMPTS.md`](./PROMPTS.md) — Truthful Hackathon AI Usage Log
-- [`MASTER_PROMPT.md`](./MASTER_PROMPT.md) — Master Development Specification
-- [`docs/SYSTEM_ARCHITECTURE.md`](./docs/SYSTEM_ARCHITECTURE.md)
-- [`docs/DATABASE_SCHEMA.md`](./docs/DATABASE_SCHEMA.md)
-- [`docs/API_DOCUMENTATION.md`](./docs/API_DOCUMENTATION.md)
-- [`docs/OPTIMIZATION_ENGINE.md`](./docs/OPTIMIZATION_ENGINE.md)
-- [`docs/AI_AGENTS.md`](./docs/AI_AGENTS.md)
-- [`docs/DIGITAL_TWIN.md`](./docs/DIGITAL_TWIN.md)
-- [`docs/SECURITY.md`](./docs/SECURITY.md)
-- [`docs/TESTING.md`](./docs/TESTING.md)

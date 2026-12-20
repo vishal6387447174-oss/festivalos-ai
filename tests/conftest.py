@@ -13,7 +13,6 @@ for p in (
     str(ROOT_DIR),
     str(ROOT_DIR / "backend"),
     str(ROOT_DIR / "optimization-engine"),
-    str(ROOT_DIR / "ai-engine"),
 ):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -55,8 +54,3 @@ def client():
         yield c
 
 
-def auth_headers(client: TestClient, role: str) -> dict:
-    resp = client.post("/api/auth/quick-role", json={"role_name": role})
-    assert resp.status_code == 200, resp.text
-    token = resp.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}

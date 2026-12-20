@@ -74,6 +74,11 @@ This document provides a truthful, chronological record of significant AI-assist
 - **Scope**: Configured unified **Vercel Services** (Beta) deployment (`vercel.json`, `vercel_app.py`, `requirements.txt`, `.vercelignore`), serverless cold-start DB fallback (`/tmp/festivalos.db` when `POSTGRES_URL`/`DATABASE_URL` is unset), and same-origin frontend API/WebSocket routing.
 - **Verification**: Deployed live to `https://festivalos-ai.vercel.app` (`READY` in `74.8s`); verified live `HTTP 200` on `/`, `/judge-mode`, `/digital-twin`, `/api/health`, and `/api/auth/quick-role`.
 
+### Entry 8 — Focused 100-Point Festival Planner Refactor & De-Bloat (P-009)
+- **Date**: 2026-12-20
+- **Task**: Deeply audited the repository against the exact 100-point college festival planner specification, removed 27 extra unrequested frontend routes and unused backend modules, calibrated the 120-seat vs 220-seat Demo Case rooms & 30% budget drop (`₹5,00,000 -> ₹3,50,000`), built the ordered sequential update pipeline (`backend/services/pipeline_service.py`) and exact 100-point scorer (`backend/services/evaluation_service.py`), and built the ultra-premium 4-view UI/UX & graphics (`Pipeline Studio`, `Timetable & Staffing`, `3D Campus Graphic`, `100-Pt Case Score`).
+- **Verification**: `9/9` Pytest suites passed (`100%`) and `next build` compiled cleanly across all 4 routes.
+
 ---
 
 ## AI Safety & Authority Boundaries
