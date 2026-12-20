@@ -21,7 +21,10 @@ A high-craft, Google OR-Tools CP-SAT constraint-programming planner built for a 
 
 3. **Exact Demo Case (`₹3.5 Lakh` + `200-Person Workshop`: `120` vs `220` Seat Replacements)**
    - Budget drops by **30% (`₹5,00,000 → ₹3,50,000`)** and the **200-attendee workshop (`EVT-016`)** loses its room (`VEN-08`, 250 seats).
-   - Evaluates available replacement rooms seating **120 (`VEN-10`)** and **220 (`VEN-09`)**: deterministically rejects the 120-seat room (`120 < 200`) and relocates `EVT-016` to the **220-seat room (`VEN-09`)** when affordable, available, and staffed (or shifts/cancels if constrained).
+   - Evaluates available replacement rooms seating **120 (`VEN-10`)** and **220 (`VEN-09`)** across **all 3 interactive decision branches**:
+     - **Branch A (`room_220`)**: 220-seat `VEN-09` free at original slot → relocates room (`Moved`).
+     - **Branch B (`shift_slot`)**: 220-seat `VEN-09` busy at original slot → shifts to a feasible conflict-free slot in `VEN-09`.
+     - **Branch C (`cancel`)**: 220-seat `VEN-09` unavailable (only 120-seat `VEN-10` open) → cleanly cancels (`Cancelled`; 120-seat room is never used).
 
 4. **Authoritative 100-Point Case Score (`30 · 20 · 20 · 20 · 10`)**
    - **30 pts** — Completed & feasible scheduled events (*infeasible assignments earn 0 completion credit*)
@@ -31,10 +34,10 @@ A high-craft, Google OR-Tools CP-SAT constraint-programming planner built for a 
    - **10 pts** — Mathematical consistency (`∑Schedule Costs == Total Spend`, `Budget − Spend == Remaining Funds`, `Schedule Diffs == Change Log`)
 
 5. **4 Focused Ultra-Premium Views & Interactive Graphics**
-   - `/` — **Pipeline Studio** (Ordered updates, Demo Case 120-vs-220 capacity proof graphic, revised schedule, unassigned volunteers & change log)
+   - `/` — **Pipeline Studio** (Ordered updates, 3-Branch Demo Case 120-vs-220 capacity proof graphic, Custom JSON Dataset Importer, `Changed` schedule filter, unassigned volunteers & staffing-aware change log)
    - `/timetable` — **Timetable & Staffing Matrix** (10-Room × 84-Slot visual Gantt grid + 50-volunteer shift load & unassigned filter)
    - `/campus-3d` — **3D & 2D Campus Relocation Graphic** (Three.js / React Three Fiber 10-venue spatial twin with closed-room beacons & 3D parabolic relocation arcs)
-   - `/scorecard` — **100-Point Case Score & Export** (Radial SVG score gauge, 5-criterion rubric chart, consistency triangle & JSON/CSV export)
+   - `/scorecard` — **100-Point Case Score & Export** (Radial SVG score gauge, lazy-loaded 5-criterion rubric chart, consistency triangle & single-step / full `v1→vN` JSON + CSV export)
 
 ---
 
