@@ -1,0 +1,17 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY backend/requirements.txt ./backend/requirements.txt
+RUN pip install --no-cache-dir -r ./backend/requirements.txt
+
+COPY prompt.md MASTER_PROMPT.md ./
+COPY optimization-engine ./optimization-engine
+COPY ai-engine ./ai-engine
+COPY digital-twin-3d ./digital-twin-3d
+COPY backend ./backend
+
+WORKDIR /app/backend
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

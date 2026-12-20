@@ -1,0 +1,10 @@
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+festivalos.db
+tests/test_festivalos.db
+frontend/node_modules
+frontend/.next
+.git
+.env

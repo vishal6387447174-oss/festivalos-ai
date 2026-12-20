@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: festivalos-ai-backend
+    runtime: docker
+    dockerfilePath: ./deployment/Dockerfile.backend
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: festivalos-postgres
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: deterministic
+
+databases:
+  - name: festivalos-postgres
+    plan: starter
