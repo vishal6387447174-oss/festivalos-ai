@@ -79,6 +79,11 @@ This document provides a truthful, chronological record of significant AI-assist
 - **Task**: Deeply audited the repository against the exact 100-point college festival planner specification, removed 27 extra unrequested frontend routes and unused backend modules, calibrated the 120-seat vs 220-seat Demo Case rooms & 30% budget drop (`₹5,00,000 -> ₹3,50,000`), built the ordered sequential update pipeline (`backend/services/pipeline_service.py`) and exact 100-point scorer (`backend/services/evaluation_service.py`), and built the ultra-premium 4-view UI/UX & graphics (`Pipeline Studio`, `Timetable & Staffing`, `3D Campus Graphic`, `100-Pt Case Score`).
 - **Verification**: `9/9` Pytest suites passed (`100%`) and `next build` compiled cleanly across all 4 routes.
 
+### Entry 9 — High-Contrast Multi-Layered Background & Surface Separation Redesign (P-010)
+- **Date**: 2026-12-20
+- **Task**: Redesigned the application background and card surface hierarchy from dark-on-dark navy into a high-contrast Daylight Sky-Pearl canvas (`#E9EEF8` + selectable `Ivory Sand` and `Iris Mist` background tones), frosted white executive command bar, Royal Indigo jewel hero banners, pure white elevated panels, and distinct color-striped KPI & decision cards across `/`, `/timetable`, `/campus-3d`, and `/scorecard`.
+- **Verification**: `next build` passed across all 4 routes; verified live screenshots and deployed to Vercel production.
+
 ---
 
 ## AI Safety & Authority Boundaries

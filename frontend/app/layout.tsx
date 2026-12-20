@@ -16,8 +16,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.className} min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-100`}>
+    <html lang="en" data-canvas="pearl">
+      <body className={`${inter.className} min-h-screen antialiased selection:bg-indigo-600 selection:text-white`}>
         <AppShell>{children}</AppShell>
       </body>
     </html>

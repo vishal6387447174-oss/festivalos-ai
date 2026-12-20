@@ -469,6 +469,24 @@ Owner approval instruction: thik tb phase vaise process start kro ulta primum ho
 
 ---
 
+### P-010 — High-Contrast Multi-Layered Background & Visual Separation Redesign
+
+Date: 2026-12-20 (received 15:52 IST)
+Category: UI/UX Visual Hierarchy, Background Color Redesign, Surface Contrast & Color-Coded Card Separation
+Status: Tested
+
+Affected modules:
+frontend/app/globals.css, frontend/app/layout.tsx, frontend/components/layout/AppShell.tsx, frontend/app/page.tsx, frontend/app/timetable/page.tsx, frontend/app/campus-3d/page.tsx, frontend/app/scorecard/page.tsx, frontend/digital-twin/FallbackMap2D.tsx, prompt.md, PROMPTS.md.
+
+<details>
+<summary>Original owner wording (verbatim)</summary>
+
+ek dm boring sa dikh hai ek dam lg rha sab ek mein hi mix hkground colaur chnge kroo gya hai bac
+
+</details>
+
+---
+
 ## IMPLEMENTATION PROGRESS LOG
 
 ### P-001 Progress
@@ -544,3 +562,7 @@ Owner approval instruction: thik tb phase vaise process start kro ulta primum ho
   - Calibrated `seed.py` (`VEN-08` 250 seats hosting 200-person workshop `EVT-016`, `VEN-09` 220 seats, `VEN-10` 120 seats, `SPN-01` ₹1,50,000 -> ₹3,50,000 on withdrawal).
   - Built `pipeline_service.py`, `evaluation_service.py` (exact `30+20+20+20+10=100` rubric with 0 credit for infeasible assignments), `planner_routes.py`, and the 4-view ultra-premium frontend (`/`, `/timetable`, `/campus-3d`, `/scorecard`).
   - Verified `9/9` Pytest suites passing (`100%`) and Next.js production build passing.
+
+### P-010 Progress
+- **2026-12-20 15:52 IST**: Recorded P-010. Redesigning background color and surface hierarchy from monochrome dark-navy into a high-contrast architectural Daylight Pearl-Slate canvas (`#EEF2FA`) with pure white elevated cards, jewel-toned royal-indigo/violet hero banner, distinct color-tinted functional cards, and a live theme palette switcher.
+- **2026-12-20 15:59 IST (Implemented & Tested)**: Replaced monochrome dark-navy canvas with a high-contrast Sky-Pearl architectural background (`#E9EEF8`) + selectable background tones (`Sky Pearl`, `Ivory Sand`, `Iris Mist`), pure white elevated cards (`#FFFFFF`), recessed `#F4F7FC` inner wells, jewel-toned Royal Indigo/Violet hero command banners, and distinct color-coded functional accents across all 4 views.
