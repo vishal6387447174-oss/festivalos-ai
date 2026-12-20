@@ -3907,6 +3907,16 @@ ok
 ### P-012 Progress
 - **2026-12-20 16:48 IST (Implemented & Tested)**: Recovered the full verbatim `P-001` baseline specification from git history (`d7005f1`) and extracted all 27 chronological owner prompts verbatim (`P-002` through `P-012`, including every intermediate operational, deployment, UI/UX, and pruning instruction) into `prompt.md`, verified zero secrets/credentials, and synchronized `PROMPTS.md`.
 
+
+### P-014
+- **Date**: 2026-12-20 17:36 IST
+- **Category**: Repository Cleanup
+- **Affected Modules**: `PROMPTS.md`, `prompt.md`, `tests/test_prompt_registry.py`
+- **Status**: Tested
+- **Original User Request**:
+  > I need only prompt.md file remove PROMPTS.md file
+- **Implementation Notes**: Removed `PROMPTS.md`, retained `prompt.md` as the sole chronological prompt registry, and updated `tests/test_prompt_registry.py` accordingly.
+
 ### P-013 Progress
 - **2026-12-20 17:27 IST (Implemented & Tested)**:
   - **Current Tracking Status**: `Tested`
